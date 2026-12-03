@@ -3,35 +3,870 @@
   "features": [
     {
       "type": "Feature",
-      "geometry": { "type": "Point", "coordinates": [-50.6312, -25.4689] },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6986, -25.3875]
+      },
       "properties": {
-        "nome": "Escola 3",
+        "nome": "ROSA ZARPELON E M CEI EF",
         "tipo": "Escola",
-        "endereco": "Rua XV de Novembro, 100",
-        "telefone": "(42) 3422-1234",
-        "horario": "Seg-Sex 08:00-17:00"
+        "endereco": "PINHO DE BAIXO SN, PINHO DE BAIXO. 84508-899 Irati - PR.",
+        "telefone": "",
+        "horario": ""
       }
     },
     {
       "type": "Feature",
-      "geometry": { "type": "Point", "coordinates": [-50.6289, -25.4721] },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.633, -25.4566]
+      },
       "properties": {
-        "nome": "Escola 2",
+        "nome": "ANTONINA FILLUS PANKA E M PROFAEI EF",
         "tipo": "Escola",
-        "endereco": "Praça da Bandeira, 50",
-        "telefone": "(42) 3422-5678",
-        "horario": "Seg-Sex 09:00-18:00"
+        "endereco": "MARIA LUCINDA SIMOES SCHEFFER, 208 VILA NOVA. 84502-148 Irati - PR.",
+        "telefone": "(42) 31326252",
+        "horario": ""
       }
     },
     {
       "type": "Feature",
-      "geometry": { "type": "Point", "coordinates": [-50.6534, -25.4851] },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6542, -25.4774]
+      },
       "properties": {
-        "nome": "Escola",
-        "tipo": "escola",
-        "endereco": "Rua da Cultura, 200",
-        "telefone": "(42) 3422-9012",
-        "horario": "Conforme programação"
+        "nome": "ANTONIO X DA SILVEIRA C EEF M N PROFIS",
+        "tipo": "Escola",
+        "endereco": "RUA NOSSA SENHORA DE FATIMA, 815 FOSFORO. 84504-452 Irati - PR.",
+        "telefone": "(42) 34232398",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6744, -25.4768]
+      },
+      "properties": {
+        "nome": "CAMACUA EDUARDO LAARS C M E I",
+        "tipo": "Escola",
+        "endereco": "RUA CAMACUA SN, CAMACUA. 84503-534 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6502, -25.468]
+      },
+      "properties": {
+        "nome": "CAXIAS C E CM DQEF M PROF",
+        "tipo": "Escola",
+        "endereco": "XV DE NOVEMBRO, 810 CENTRO. 84500-069 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6534, -25.4735]
+      },
+      "properties": {
+        "nome": "SEMENTINHA E C EEI EF",
+        "tipo": "Escola",
+        "endereco": "RUA PROF VICTOR DO AMARAL, 522 CENTRO. 84500-011 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.9176, -25.461]
+      },
+      "properties": {
+        "nome": "CERRO DA PONTE ALTA E M C DEEI EF",
+        "tipo": "Escola",
+        "endereco": "CERRO DA PONTE ALTA, AREA RURAL DE IRATI. 84508-899 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6377, -25.5037]
+      },
+      "properties": {
+        "nome": "CENTRO EST FL ED PROFIS PR COSTA E SILVA",
+        "tipo": "Escola",
+        "endereco": "AV PARANA, 1000 VILA SAO JOAO. 84507-362 Irati - PR.",
+        "telefone": "(42) 34232381",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6541, -25.4809]
+      },
+      "properties": {
+        "nome": "FRANCISCO STROPARO E MEI EF",
+        "tipo": "Escola",
+        "endereco": "NOSSA SENHORA DE FATIMA, 1149 FOSFORO. 84504-452 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6352, -25.4645]
+      },
+      "properties": {
+        "nome": "FRANCISCO VIEIRA DE ARAUJO E MEI EF",
+        "tipo": "Escola",
+        "endereco": "DONA NOCA, 807 CANISIANAS. 84500-233 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.7814, -25.467]
+      },
+      "properties": {
+        "nome": "GONCALVES JUNIOR C E CEF M",
+        "tipo": "Escola",
+        "endereco": "RUA 31 DE AGOSTO, 555 AREA RURAL DE IRATI. 84508-899 Irati - PR.",
+        "telefone": "(42) 998400039",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6582, -25.5223]
+      },
+      "properties": {
+        "nome": "JOAO MARIA PEDROSO E M VEREI EF",
+        "tipo": "Escola",
+        "endereco": "CANADA, ENGENHEIRO GUTIERREZ. 84505-500 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-51.0385, -25.4756]
+      },
+      "properties": {
+        "nome": "PEDRO BALTZAR C E C PEEF M",
+        "tipo": "Escola",
+        "endereco": "DIST ITAPARA, 84509-200 Irati - PR.",
+        "telefone": "(42) 984313657",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6513, -25.5317]
+      },
+      "properties": {
+        "nome": "JOAO B ANCIUTTI E MEI EF",
+        "tipo": "Escola",
+        "endereco": "RUA SANTA BERTILA SN, RIOZINHO. 84505-650 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6608, -25.467]
+      },
+      "properties": {
+        "nome": "JOAO DE M PESSOA C E CMEF M",
+        "tipo": "Escola",
+        "endereco": "RUA LEONARDO BORA, 140 RIO BONITO. 84502-404 Irati - PR.",
+        "telefone": "(42) 34222807",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6453, -25.4957]
+      },
+      "properties": {
+        "nome": "JOAO XXIII C EEF M PROFIS",
+        "tipo": "Escola",
+        "endereco": "RUA SANTA CATARINA, 260 VILA SAO JOAO. 84507-344 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6556, -25.4949]
+      },
+      "properties": {
+        "nome": "JOSE SIQUEIRA ROSAS E MEI EF",
+        "tipo": "Escola",
+        "endereco": "RUA TIBAGI, 47 C LUIZ F GOMES. 84507-197 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6621, -25.4954]
+      },
+      "properties": {
+        "nome": "VILMA ROSSA BARTIECHEN E M PROFAEI EF",
+        "tipo": "Escola",
+        "endereco": "AV NOE REBESCO, 1811 LAGOA. 84504-778 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6372, -25.4601]
+      },
+      "properties": {
+        "nome": "LEOPOLDINA CHUDEK C M E I",
+        "tipo": "Escola",
+        "endereco": "RUA ANTONIO LOPES,SN, CENTRO. 84500-374 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6666, -25.4938]
+      },
+      "properties": {
+        "nome": "LUIZA ROSA Z PINTO C E PROFAEF M",
+        "tipo": "Escola",
+        "endereco": "RUA RIO IPIRANGA, SN LAGOA. 84504-680 Irati - PR.",
+        "telefone": "(42) 34223432",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6621, -25.5066]
+      },
+      "properties": {
+        "nome": "MAFALDA SOTTI LOPES C M E I PROFA",
+        "tipo": "Escola",
+        "endereco": "RUA CAMBE SN, VL RAQUEL. 84504-761 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6523, -25.4667]
+      },
+      "properties": {
+        "nome": "JOSE DUDA JUNIOR EEI EF MOD ED ESP",
+        "tipo": "Escola",
+        "endereco": "RURAL, 0 AREA RURAL DE IRATI. 84508-899 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.8519, -25.5671]
+      },
+      "properties": {
+        "nome": "NOSSA SRA DE FATIMA C E CE F M",
+        "tipo": "Escola",
+        "endereco": "RUA DR GETULIO VARGAS SN, GUAMIRIM. 84509-100 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6515, -25.4686]
+      },
+      "properties": {
+        "nome": "NOSSA SRA GRACAS E EEF",
+        "tipo": "Escola",
+        "endereco": "RUA 19 DE DEZEMBRO, 36 CENTRO. 84500-016 Irati - PR.",
+        "telefone": "(42) 34223592",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6567, -25.4625]
+      },
+      "properties": {
+        "nome": "MATILDE A DO NASCIMENTOE MEI EF",
+        "tipo": "Escola",
+        "endereco": "TRAVESSA IRMA SILVIA, CENTRO. 84500-046 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6207, -25.4672]
+      },
+      "properties": {
+        "nome": "OLARIA FILIPAK E MEI EF",
+        "tipo": "Escola",
+        "endereco": "EXPEDICIONARIO FELIX FILIPAK, 67 NHAPINDAZAL. 84500-302 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.8614, -25.4558]
+      },
+      "properties": {
+        "nome": "OLAVO ANSELMO SANTINI E M CEI EF",
+        "tipo": "Escola",
+        "endereco": "RIO DO COURO SN, AREA RURAL DE IRATI. 84508-899 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6478, -25.4691]
+      },
+      "properties": {
+        "nome": "DOM BOSCOIRATI EEI EF",
+        "tipo": "Escola",
+        "endereco": "RUA CEL PIRES, 664 CENTRO. 84500-059 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6359, -25.4612]
+      },
+      "properties": {
+        "nome": "PIO XII E EEF",
+        "tipo": "Escola",
+        "endereco": "RUA SAO PEDRO CANISIO, 89 CANISIANAS. 84500-305 Irati - PR.",
+        "telefone": "(42) 34232199",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.8402, -25.5204]
+      },
+      "properties": {
+        "nome": "ATALINO B DE LIMA E M CEI EF",
+        "tipo": "Escola",
+        "endereco": "PIRAPO SN, PIRAPO. 84508-899 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.8615, -25.4557]
+      },
+      "properties": {
+        "nome": "RIO DO COURO C E C DEEF M",
+        "tipo": "Escola",
+        "endereco": "RURAL, AREA RURAL DE IRATI. 84508-899 Irati - PR.",
+        "telefone": "(42) 984312787",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-51.0387, -25.4754]
+      },
+      "properties": {
+        "nome": "SAO MIGUEL DE ITAPARA E M CEI EF",
+        "tipo": "Escola",
+        "endereco": "ITAPARA SN, DIST DO ITAPARA. 84509-200 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6359, -25.4615]
+      },
+      "properties": {
+        "nome": "ESCOLA SAO PEDRO CANISIO",
+        "tipo": "Escola",
+        "endereco": "SAO PEDRO CANISIO, 89 CANISIANAS. 84500-305 Irati - PR.",
+        "telefone": "(42) 34232233",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6591, -25.4685]
+      },
+      "properties": {
+        "nome": "TANCREDO MARTINS E MEI EF",
+        "tipo": "Escola",
+        "endereco": "RUA PAULO DOS SANTOS XISTO, 95 RIO BONITO. 84503-452 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6585, -25.5227]
+      },
+      "properties": {
+        "nome": "TRAJANO GRACIA C EEF M",
+        "tipo": "Escola",
+        "endereco": "RUA MIGUEL GADENS SN, ENGENHEIRO GUTIERREZ. 84505-514 Irati - PR.",
+        "telefone": "(42) 34222588",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6627, -25.4789]
+      },
+      "properties": {
+        "nome": "WENCESLAU E M PEEI EF",
+        "tipo": "Escola",
+        "endereco": "CAETANO ZARPELLON, 858 RIO BONITO. 84503-365 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6454, -25.4815]
+      },
+      "properties": {
+        "nome": "ANA AMARAL GRUBER E MEI EF",
+        "tipo": "Escola",
+        "endereco": "LUIZA SIMIONATO STROPARO, 1783 STROPARO. 84507-102 Irati - PR.",
+        "telefone": "(42) 31326237",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6498, -25.4636]
+      },
+      "properties": {
+        "nome": "SENAI IRATI",
+        "tipo": "Escola",
+        "endereco": "RUA CEL. EMILIO GOMES, 3 CENTRO. 84500-054 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.65, -25.4644]
+      },
+      "properties": {
+        "nome": "UEP 17 - UNIDADE DE EDUCACAO PRO E TECNOLOGICA DE IRATI- SENAC",
+        "tipo": "Escola",
+        "endereco": "AV VICENTE MACHADO, 24 CENTRO. 84500-039 Irati - PR.",
+        "telefone": "(42) 34216400",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6542, -25.4752]
+      },
+      "properties": {
+        "nome": "FUTURO E EIEF",
+        "tipo": "Escola",
+        "endereco": "RUA NOSSA SRA DE FATIMA, 611 CENTRO. 84500-009 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6489, -25.4668]
+      },
+      "properties": {
+        "nome": "LOBO IRATI C - EM",
+        "tipo": "Escola",
+        "endereco": "XV DE NOVEMBRO, 623 CENTRO. 84500-069 Irati - PR.",
+        "telefone": "(42) 34232405",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6517, -25.4686]
+      },
+      "properties": {
+        "nome": "HELENA OLEK E M IREI EF",
+        "tipo": "Escola",
+        "endereco": "RUA 19 DE DEZEMBRO, 36 CENTRO. 84500-016 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6464, -25.4978]
+      },
+      "properties": {
+        "nome": "ROSALINA CORDEIRO DE ARAUJO E MEI EF",
+        "tipo": "Escola",
+        "endereco": "AMAZONAS, VILA SAO JOAO. 84507-358 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.8521, -25.5672]
+      },
+      "properties": {
+        "nome": "ESPERANCA C CHUILKI E M CEI EF",
+        "tipo": "Escola",
+        "endereco": "RUA GETULIO VARGAS SN, 84509-100 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.7791, -25.4699]
+      },
+      "properties": {
+        "nome": "COLONIZADORES E M C DOSEI EF",
+        "tipo": "Escola",
+        "endereco": "DISTRITO DE GONCALVES JUNIOR SN, GONCALVES JUNIOR. 84509-000 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6531, -25.4995]
+      },
+      "properties": {
+        "nome": "ANTONIO LOPES JUNIOR E EEF",
+        "tipo": "Escola",
+        "endereco": "RUA DAS CASTANHEIRAS, 80 VL SAO JOAO. 84505-419 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6532, -25.4997]
+      },
+      "properties": {
+        "nome": "JOAO PAULO II E MEI EF",
+        "tipo": "Escola",
+        "endereco": "RUA DAS CASTANHEIRAS, 80 VL SAO JOAO. 84505-419 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6509, -25.4783]
+      },
+      "properties": {
+        "nome": "CEEBJA IRATIEF M",
+        "tipo": "Escola",
+        "endereco": "RUA TRAJANO GRACIA, 273 CENTRO. 84507-060 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6739, -25.4874]
+      },
+      "properties": {
+        "nome": "MERCEDES BRAGA E MEI EF",
+        "tipo": "Escola",
+        "endereco": "DAS TORRRES, ALTO DA LAGOA. 84504-510 Irati - PR.",
+        "telefone": "(42) 31326247",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6635, -25.4816]
+      },
+      "properties": {
+        "nome": "SANTO ANTONIO C M E I",
+        "tipo": "Escola",
+        "endereco": "RUA DAS GREVILHAS, 162 RIO BONITO. 84503-362 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6347, -25.4558]
+      },
+      "properties": {
+        "nome": "ANJO DA GUARDA C M E I",
+        "tipo": "Escola",
+        "endereco": "RUA MARIA SCHEIFFER SN, VILA NOVA. 84502-148 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6613, -25.4725]
+      },
+      "properties": {
+        "nome": "ALEXANDRE IAREMA C M E I",
+        "tipo": "Escola",
+        "endereco": "RUA MOISES DE OLIVEIRA, 479 RIO BONITO. 84503-446 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6581, -25.5221]
+      },
+      "properties": {
+        "nome": "DONA CANDINHA C M E I",
+        "tipo": "Escola",
+        "endereco": "RUA CANADA SN, ENGENHEIRO GUTIERREZ. 84505-500 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6506, -25.5328]
+      },
+      "properties": {
+        "nome": "ANNA C M E I IR",
+        "tipo": "Escola",
+        "endereco": "RUA ARLETE VILELA RICHA SN, RIOZINHO. 84505-671 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6667, -25.4637]
+      },
+      "properties": {
+        "nome": "PLANALTO DO FUTURO C M E I",
+        "tipo": "Escola",
+        "endereco": "DOS LIRIOS, DER. 84502-416 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6237, -25.466]
+      },
+      "properties": {
+        "nome": "TEREZA DE CALCUTA C M E I MDE",
+        "tipo": "Escola",
+        "endereco": "RUA GUANABARA SN, 0 NHAPINDAZAL. 84500-530 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6729, -25.4888]
+      },
+      "properties": {
+        "nome": "PEDRO C M E I PE",
+        "tipo": "Escola",
+        "endereco": "DOS PARDAIS, ALTO DA LAGOA. 84504-565 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6463, -25.4968]
+      },
+      "properties": {
+        "nome": "CLARI GOMES PEDRO C M E I",
+        "tipo": "Escola",
+        "endereco": "RUA SAO PAULO SN, VL SAO JOAO. 84507-348 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.667, -25.5033]
+      },
+      "properties": {
+        "nome": "JARDIM DAS ORQUIDEAS C M E I",
+        "tipo": "Escola",
+        "endereco": "CJ JD DAS ORQUIDEAS, 84504-756 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6494, -25.4652]
+      },
+      "properties": {
+        "nome": "LAPIS DE COR C E I",
+        "tipo": "Escola",
+        "endereco": "RUA ALFREDO BUFREN, 95 CENTRO. 84500-056 Irati - PR.",
+        "telefone": "(42) 984052322",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6497, -25.4634]
+      },
+      "properties": {
+        "nome": "COLEGIO SESI IRATI EDUCACAO INFANTIL E ENSINO MEDIO",
+        "tipo": "Escola",
+        "endereco": "RUA CORONEL EMILIO GOMES, 3 CENTRO. 84500-054 Irati - PR.",
+        "telefone": "",
+        "horario": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-50.6634, -25.4644]
+      },
+      "properties": {
+        "nome": "PLINIO ANCIUTTI PESSOA E MEI EF",
+        "tipo": "Escola",
+        "endereco": "AV ABIB MANSUR, 85 DER. 84502-410 Irati - PR.",
+        "telefone": "",
+        "horario": ""
       }
     }
   ]
