@@ -1,0 +1,3350 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Gestão Urbana • Irati/PR</title>
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #273449;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --cidade: #ef4444;
+      --distrito: #3b82f6;
+      --setor: #f59e0b;
+      --bairro: #22c55e;
+      --saude: #10b981;
+      --domicilio: #a855f7;
+      --populacao: #22d3ee;
+      --aba-largura: 360px;
+      --painel-largura: 300px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0; height: 100%;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+
+    #map { position: absolute; inset: 0; z-index: 1; }
+
+    header {
+      position: absolute; top: 0; left: 0; right: 0;
+      z-index: 1000;
+      display: flex; align-items: center; gap: 12px;
+      padding: calc(10px + var(--safe-top)) 16px 14px;
+      background: linear-gradient(180deg, rgba(15,23,42,.96) 0%, rgba(15,23,42,.75) 70%, transparent 100%);
+      pointer-events: none;
+      transition: padding-left .35s ease;
+    }
+    header.deslocado { padding-left: calc(var(--aba-largura) + 30px); }
+
+    header .logo {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, #38bdf8, #6366f1);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; flex-shrink: 0;
+      box-shadow: 0 4px 14px rgba(56,189,248,.35);
+    }
+    header .txt { min-width: 0; }
+    header h1 {
+      margin: 0; font-size: 15px; font-weight: 700; letter-spacing: .2px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    header p {
+      margin: 1px 0 0; font-size: 11px; color: var(--muted);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    #busca-wrap {
+      position: fixed;
+      top: calc(72px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1100;
+      width: min(520px, calc(100vw - 32px));
+      transition: left .35s ease;
+    }
+    @media (min-width: 721px) {
+      body.aba-aberta #busca-wrap {
+        left: calc(50% + var(--aba-largura) / 2);
+      }
+    }
+
+    #busca-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(30,41,59,.96);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      box-shadow: 0 8px 28px rgba(0,0,0,.45);
+      transition: border-color .2s, box-shadow .2s;
+    }
+    #busca-box:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 8px 28px rgba(56,189,248,.25), 0 0 0 3px rgba(56,189,248,.15);
+    }
+
+    #busca-box .lupa { font-size: 16px; opacity: .8; flex-shrink: 0; }
+
+    #busca-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14.5px;
+      padding: 4px 0;
+      min-width: 0;
+    }
+    #busca-input::placeholder { color: var(--muted); }
+
+    #busca-limpar {
+      background: rgba(255,255,255,.08);
+      border: none;
+      color: var(--muted);
+      width: 28px; height: 28px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      transition: background .15s, color .15s;
+      flex-shrink: 0;
+    }
+    #busca-limpar.visivel { display: flex; }
+    #busca-limpar:active { background: rgba(255,255,255,.18); color: var(--text); }
+
+    #busca-resultados {
+      margin-top: 8px;
+      background: rgba(30,41,59,.98);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 12px 36px rgba(0,0,0,.5);
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height .25s ease;
+    }
+    #busca-resultados.aberto { max-height: 380px; overflow-y: auto; }
+    #busca-resultados::-webkit-scrollbar { width: 6px; }
+    #busca-resultados::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    .busca-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      cursor: pointer;
+      border-bottom: 1px solid rgba(51,65,85,.5);
+      transition: background .12s;
+    }
+    .busca-item:last-child { border-bottom: none; }
+    .busca-item:hover, .busca-item.ativo { background: rgba(56,189,248,.12); }
+
+    .busca-item .icone {
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 17px;
+      flex-shrink: 0;
+      background: rgba(255,255,255,.06);
+    }
+    .busca-item .info { flex: 1; min-width: 0; }
+    .busca-item .nome {
+      font-size: 14px; font-weight: 600;
+      color: var(--text);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .busca-item .categoria {
+      font-size: 11.5px; color: var(--muted);
+      margin-top: 2px;
+    }
+    .busca-item .tipo-tag {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      flex-shrink: 0;
+    }
+
+    .busca-vazio {
+      padding: 22px 18px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+    .busca-vazio .emoji { font-size: 28px; display: block; margin-bottom: 8px; opacity: .6; }
+
+    /* ============================================================
+       MENU LATERAL
+       ============================================================ */
+    #aba-sobre {
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      width: var(--aba-largura);
+      z-index: 3000;
+      background: rgba(30,41,59,.98);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-right: 1px solid var(--border);
+      box-shadow: 12px 0 40px rgba(0,0,0,.5);
+      display: flex; flex-direction: column;
+      transform: translateX(0);
+      transition: transform .35s cubic-bezier(.4, 0, .2, 1);
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
+    }
+    #aba-sobre.fechada { transform: translateX(-100%); }
+
+    #aba-backdrop {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,.5);
+      z-index: 2500;
+      opacity: 0; pointer-events: none;
+      transition: opacity .3s ease;
+    }
+    #aba-backdrop.visivel { opacity: 1; pointer-events: auto; }
+
+    .aba-header {
+      display: flex; align-items: center; gap: 12px;
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .aba-logo {
+      width: 46px; height: 46px; border-radius: 12px;
+      background: linear-gradient(135deg, #38bdf8, #6366f1);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px; flex-shrink: 0;
+      box-shadow: 0 6px 18px rgba(56,189,248,.35);
+    }
+    .aba-header-txt { flex: 1; min-width: 0; }
+    .aba-header h2 {
+      margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -.2px;
+      background: linear-gradient(90deg, #38bdf8, #818cf8);
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .aba-header p { margin: 3px 0 0; font-size: 11px; color: var(--muted); line-height: 1.3; }
+
+    .aba-toggle {
+      background: rgba(255,255,255,.08);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 38px; height: 38px;
+      border-radius: 10px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; font-size: 15px;
+      transition: background .15s;
+    }
+    .aba-toggle:active { background: rgba(255,255,255,.18); }
+
+    .aba-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .aba-tab-btn {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 12px 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: color .15s, background .15s, border-color .15s;
+      border-bottom: 2px solid transparent;
+    }
+    .aba-tab-btn:hover { color: var(--text); background: rgba(255,255,255,.04); }
+    .aba-tab-btn.ativa {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+      background: rgba(56,189,248,.08);
+    }
+
+    .aba-conteudo {
+      flex: 1; overflow-y: auto; padding: 16px 18px 20px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+    }
+    .aba-conteudo::-webkit-scrollbar { width: 6px; }
+    .aba-conteudo::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    .tab-pane { display: none; }
+    .tab-pane.ativa { display: block; }
+
+    .intro {
+      font-size: 13.5px; line-height: 1.6;
+      color: #cbd5e1; margin: 0 0 16px;
+    }
+    .intro strong { color: var(--accent); font-weight: 600; }
+
+    .bloco {
+      background: rgba(15,23,42,.55);
+      border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px 16px; margin-bottom: 10px;
+    }
+    .bloco h3 {
+      margin: 0 0 10px; font-size: 12px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .8px;
+      color: var(--accent);
+      display: flex; align-items: center; gap: 7px;
+    }
+    .bloco.hoje h3 { color: #22c55e; }
+    .bloco.futuro h3 { color: #f59e0b; }
+    .bloco.cidadao h3 { color: #38bdf8; }
+    .bloco.gestor h3 { color: #a78bfa; }
+    .bloco.saude h3 { color: #10b981; }
+
+    .bloco ul { margin: 0; padding: 0; list-style: none; }
+    .bloco li {
+      font-size: 13px; line-height: 1.55;
+      color: #cbd5e1; padding: 4px 0 4px 20px; position: relative;
+    }
+    .bloco li::before {
+      content: '▸'; position: absolute; left: 2px; top: 4px;
+      color: var(--accent); font-size: 11px;
+    }
+    .bloco.saude li::before { color: #10b981; }
+
+    /* ===== SELETOR DE SISTEMA / ANO ===== */
+    .saude-filtros {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+      padding: 12px;
+      background: rgba(15,23,42,.55);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .filtro-grupo {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+    .filtro-label {
+      font-size: 10.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      font-weight: 700;
+    }
+    .filtro-select {
+      background: rgba(30,41,59,.96);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 30px 8px 10px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+      transition: border-color .15s, box-shadow .15s;
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='3'%3e%3cpolyline points='6 9 12 15 18 9'/%3e%3c/svg%3e");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+    }
+    .filtro-select:hover { border-color: var(--accent); }
+    .filtro-select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56,189,248,.15);
+    }
+    .filtro-select option {
+      background: #1e293b;
+      color: var(--text);
+    }
+
+    /* ===== BADGE DE SISTEMA ===== */
+    .sistema-badge {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      margin-bottom: 10px;
+    }
+    .sistema-badge.sinasc { background: rgba(16,185,129,.15); color: #6ee7b7; border: 1px solid rgba(16,185,129,.3); }
+    .sistema-badge.sim    { background: rgba(239,68,68,.15);  color: #fca5a5; border: 1px solid rgba(239,68,68,.3); }
+    .sistema-badge.sia    { background: rgba(56,189,248,.15); color: #7dd3fc; border: 1px solid rgba(56,189,248,.3); }
+    .sistema-badge.sih    { background: rgba(168,85,247,.15); color: #d8b4fe; border: 1px solid rgba(168,85,247,.3); }
+
+    /* ===== CARDS DE SAÚDE ===== */
+    .saude-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .saude-card {
+      background: rgba(15,23,42,.55);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .saude-card.destaque-bom {
+      border-color: rgba(34,197,94,.3);
+      background: rgba(34,197,94,.06);
+    }
+    .saude-card.destaque-aviso {
+      border-color: rgba(251,146,60,.3);
+      background: rgba(251,146,60,.06);
+    }
+    .saude-card.destaque-alerta {
+      border-color: rgba(239,68,68,.3);
+      background: rgba(239,68,68,.06);
+    }
+    .saude-label {
+      font-size: 10.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      font-weight: 600;
+    }
+    .saude-valor {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 3px;
+    }
+    .saude-nota {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    /* ===== SELETOR DE INDICADOR ===== */
+    .dom-filtros {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+      padding: 12px;
+      background: rgba(15,23,42,.55);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .aba-foot {
+      padding: 12px 18px calc(12px + var(--safe-bottom));
+      border-top: 1px solid var(--border);
+      font-size: 11px; color: var(--muted);
+      flex-shrink: 0;
+    }
+    .tag {
+      display: inline-block; font-size: 10px; padding: 2px 8px;
+      background: rgba(56,189,248,.12);
+      border: 1px solid rgba(56,189,248,.3);
+      color: #7dd3fc; border-radius: 999px;
+      margin-right: 5px; margin-bottom: 3px;
+    }
+    .tag.saude {
+      background: rgba(16,185,129,.12);
+      border-color: rgba(16,185,129,.3);
+      color: #6ee7b7;
+    }
+    .tag.dom {
+      background: rgba(168,85,247,.12);
+      border-color: rgba(168,85,247,.3);
+      color: #d8b4fe;
+    }
+    .tag.pop {
+      background: rgba(34,211,238,.12);
+      border-color: rgba(34,211,238,.3);
+      color: #67e8f9;
+    }
+
+    .aba-tab { display: none; }
+
+    @media (min-width: 721px) {
+      .aba-tab {
+        display: flex;
+        position: absolute;
+        top: 50%; right: -44px;
+        transform: translateY(-50%);
+        width: 44px; height: 140px;
+        background: rgba(30,41,59,.96);
+        border: 1px solid var(--border);
+        border-left: none;
+        border-radius: 0 12px 12px 0;
+        cursor: pointer;
+        flex-direction: column;
+        align-items: center; justify-content: center;
+        gap: 6px; color: var(--text);
+        font-size: 11px; font-weight: 600; letter-spacing: .5px;
+        writing-mode: vertical-rl; text-orientation: mixed;
+        transition: background .15s;
+        opacity: 0; pointer-events: none;
+      }
+      .aba-tab:hover { background: var(--panel-2); }
+      .aba-tab .icone { writing-mode: horizontal-tb; font-size: 18px; }
+      #aba-sobre.fechada .aba-tab { opacity: 1; pointer-events: auto; }
+      #aba-sobre.fechada { transform: translateX(calc(-1 * var(--aba-largura) + 44px)); }
+      #aba-backdrop { display: none; }
+    }
+
+    aside#painel {
+      position: fixed;
+      top: 90px;
+      right: calc(22px + var(--safe-right));
+      z-index: 1000;
+      width: var(--painel-largura);
+      background: rgba(30,41,59,.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.45);
+      overflow: hidden;
+      transition: transform .35s cubic-bezier(.4, 0, .2, 1), opacity .3s ease;
+      display: flex; flex-direction: column;
+      max-height: calc(100vh - 120px);
+    }
+    aside#painel.recolhido {
+      transform: translateX(calc(var(--painel-largura) + 40px));
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    aside#painel .titulo {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 1px;
+      color: var(--muted);
+      display: flex; justify-content: space-between; align-items: center;
+      flex-shrink: 0;
+    }
+    aside#painel .titulo button {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 18px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      min-width: 38px; min-height: 38px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    aside#painel .titulo button:active { background: rgba(255,255,255,.12); color: var(--text); }
+
+    .camadas { padding: 6px; overflow-y: auto; }
+
+    .camada {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 12px; border-radius: 10px;
+      cursor: pointer; transition: background .12s;
+      user-select: none; font-size: 14px;
+      min-height: 48px;
+    }
+    .camada:active { background: var(--panel-2); }
+    .camada input { display: none; }
+
+    .switch {
+      width: 40px; height: 24px; border-radius: 999px;
+      background: #475569; position: relative;
+      transition: background .2s; flex-shrink: 0;
+    }
+    .switch::after {
+      content: ''; position: absolute; top: 2px; left: 2px;
+      width: 20px; height: 20px; border-radius: 50%;
+      background: white; transition: transform .2s;
+      box-shadow: 0 2px 4px rgba(0,0,0,.3);
+    }
+    .camada input:checked + .switch { background: var(--accent); }
+    .camada input:checked + .switch::after { transform: translateX(16px); }
+
+    .camada .nome { flex: 1; min-width: 0; }
+    .camada .bolinha { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+    .camada .count {
+      font-size: 11px; color: var(--muted);
+      background: rgba(255,255,255,.06);
+      padding: 3px 8px; border-radius: 999px;
+      min-width: 28px; text-align: center;
+    }
+
+    aside#painel .rodape {
+      padding: 10px 16px;
+      border-top: 1px solid var(--border);
+      font-size: 11px; color: var(--muted);
+      display: flex; justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    #btn-abrir-painel {
+      position: fixed;
+      top: 90px;
+      right: calc(16px + var(--safe-right));
+      z-index: 1000;
+      background: rgba(30,41,59,.96);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 52px; height: 52px;
+      border-radius: 14px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+      box-shadow: 0 6px 20px rgba(0,0,0,.4);
+      transition: background .15s, transform .15s, opacity .25s;
+      opacity: 0;
+      pointer-events: none;
+    }
+    #btn-abrir-painel.visivel { opacity: 1; pointer-events: auto; }
+    #btn-abrir-painel:active { background: var(--panel-2); transform: scale(.95); }
+    #btn-abrir-painel .badge {
+      position: absolute;
+      top: -4px; right: -4px;
+      background: var(--accent);
+      color: #0f172a;
+      font-size: 11px; font-weight: 700;
+      border-radius: 999px;
+      min-width: 20px; height: 20px;
+      display: flex; align-items: center; justify-content: center;
+      padding: 0 6px;
+      border: 2px solid var(--bg);
+    }
+
+    .btn-flutuante {
+      position: fixed; z-index: 1000;
+      background: rgba(30,41,59,.96);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 48px; height: 48px;
+      border-radius: 12px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      box-shadow: 0 6px 20px rgba(0,0,0,.4);
+      transition: background .15s, transform .15s;
+    }
+    .btn-flutuante:active { background: var(--panel-2); transform: scale(.95); }
+
+    #btn-fullscreen { bottom: calc(20px + var(--safe-bottom)); right: calc(16px + var(--safe-right)); }
+    #btn-ajuda { bottom: calc(20px + var(--safe-bottom)); right: calc(76px + var(--safe-right)); }
+
+    .leaflet-top.leaflet-left { top: calc(90px + var(--safe-top)); left: calc(16px + var(--safe-left)); }
+    .leaflet-control-zoom a {
+      width: 44px !important; height: 44px !important;
+      line-height: 44px !important;
+      font-size: 22px !important;
+      background: rgba(30,41,59,.96) !important;
+      color: var(--text) !important;
+      border-color: var(--border) !important;
+    }
+    .leaflet-control-zoom a:active { background: var(--panel-2) !important; }
+
+    .hint {
+      position: fixed; bottom: calc(20px + var(--safe-bottom)); left: calc(16px + var(--safe-left)); z-index: 1000;
+      background: rgba(15,23,42,.9);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 14px;
+      font-size: 12px; color: var(--muted);
+      pointer-events: none; max-width: calc(100vw - 200px);
+      transition: left .35s ease;
+    }
+    .hint b { color: var(--text); }
+
+    .leaflet-popup-content-wrapper {
+      background: var(--panel); color: var(--text);
+      border-radius: 12px; border: 1px solid var(--border);
+      box-shadow: 0 10px 30px rgba(0,0,0,.5);
+    }
+    .leaflet-popup-content { margin: 14px 18px; font-size: 14px; line-height: 1.45; }
+    .leaflet-popup-tip { background: var(--panel); }
+    .leaflet-popup-close-button {
+      color: var(--muted) !important;
+      font-size: 22px !important;
+      padding: 8px 10px !important;
+    }
+    .leaflet-control-attribution {
+      background: rgba(15,23,42,.8) !important;
+      color: var(--muted) !important;
+      font-size: 10px !important;
+    }
+    .leaflet-control-attribution a { color: var(--accent) !important; }
+    .leaflet-control-scale-line {
+      background: rgba(15,23,42,.8) !important;
+      border-color: var(--border) !important;
+      color: var(--muted) !important;
+    }
+
+    #legenda-pop {
+      display: none;
+      position: fixed;
+      bottom: calc(20px + var(--safe-bottom));
+      left: calc(16px + var(--safe-left));
+      z-index: 1000;
+      background: rgba(30,41,59,.96);
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      color: #cbd5e1;
+      box-shadow: 0 6px 20px rgba(0,0,0,.4);
+      transition: left .35s ease;
+    }
+
+    #modal-info {
+      position: fixed; inset: 0;
+      z-index: 4000;
+      background: rgba(0,0,0,.7);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow-y: auto;
+    }
+    #modal-info.aberto { display: flex; animation: fadeIn .25s ease; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .modal-card {
+      background: rgba(30,41,59,.98);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      max-width: 720px;
+      width: 100%;
+      max-height: calc(100vh - 40px);
+      overflow-y: auto;
+      box-shadow: 0 30px 80px rgba(0,0,0,.6);
+      animation: slideUp .3s ease;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .modal-card::-webkit-scrollbar { width: 8px; }
+    .modal-card::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .modal-header {
+      display: flex; align-items: center; gap: 14px;
+      padding: 22px 24px 16px;
+      border-bottom: 1px solid var(--border);
+      position: sticky; top: 0;
+      background: rgba(30,41,59,.98);
+      backdrop-filter: blur(14px);
+      z-index: 1;
+    }
+    .modal-header .icone {
+      width: 44px; height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #38bdf8, #6366f1);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+      flex-shrink: 0;
+      box-shadow: 0 6px 18px rgba(56,189,248,.35);
+    }
+    .modal-header h2 {
+      margin: 0; font-size: 17px; font-weight: 700;
+      letter-spacing: -.2px;
+      flex: 1;
+    }
+    .modal-header p {
+      margin: 3px 0 0; font-size: 12px;
+      color: var(--muted);
+    }
+    .modal-fechar {
+      background: rgba(255,255,255,.08);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 38px; height: 38px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+      transition: background .15s;
+      flex-shrink: 0;
+    }
+    .modal-fechar:active { background: rgba(255,255,255,.18); }
+
+    .modal-body { padding: 20px 24px 24px; }
+
+    .card-info {
+      background: rgba(15,23,42,.55);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-bottom: 12px;
+      position: relative;
+      overflow: hidden;
+    }
+    .card-info::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 4px;
+      background: var(--accent);
+    }
+    .card-info.cidade::before { background: var(--cidade); }
+    .card-info.distrito::before { background: var(--distrito); }
+    .card-info.setor::before { background: var(--setor); }
+    .card-info.bairro::before { background: var(--bairro); }
+    .card-info.saude::before { background: var(--saude); }
+    .card-info.dom::before { background: var(--domicilio); }
+    .card-info.pop::before { background: var(--populacao); }
+
+    .card-info .cabecalho {
+      display: flex; align-items: center; gap: 10px;
+      margin-bottom: 10px;
+    }
+    .card-info .emoji { font-size: 22px; line-height: 1; }
+    .card-info h3 {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 700;
+      letter-spacing: -.1px;
+    }
+    .card-info .subtitulo {
+      font-size: 11.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .card-info p {
+      margin: 0 0 10px;
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: #cbd5e1;
+    }
+    .card-info p:last-child { margin-bottom: 0; }
+    .card-info strong { color: var(--text); }
+
+    .card-info .exemplo {
+      background: rgba(56,189,248,.08);
+      border: 1px solid rgba(56,189,248,.2);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 12.5px;
+      color: #cbd5e1;
+      margin-top: 10px;
+    }
+    .card-info .exemplo b { color: var(--accent); }
+
+    @media (max-width: 720px) {
+      :root { --aba-largura: 100vw; }
+
+      header { padding: calc(8px + var(--safe-top)) 14px 12px; }
+      header .logo { width: 34px; height: 34px; font-size: 18px; }
+      header h1 { font-size: 14px; }
+      header p { font-size: 10.5px; }
+      header.deslocado { padding-left: 14px; }
+
+      #aba-sobre { width: 100vw; border-right: none; }
+      #aba-sobre.fechada { transform: translateX(-100%); }
+
+      aside#painel {
+        top: auto;
+        bottom: 0; left: 0; right: 0;
+        width: 100vw;
+        max-height: 70vh;
+        border-radius: 18px 18px 0 0;
+        border-bottom: none;
+        padding-bottom: var(--safe-bottom);
+        transform: translateY(0);
+      }
+      aside#painel.recolhido {
+        transform: translateY(100%);
+        opacity: 1;
+      }
+      aside#painel::before {
+        content: '';
+        display: block;
+        width: 40px; height: 4px;
+        background: rgba(255,255,255,.25);
+        border-radius: 999px;
+        margin: 8px auto 4px;
+      }
+      aside#painel .titulo { padding: 8px 16px 12px; }
+
+      #btn-abrir-painel {
+        top: auto;
+        bottom: calc(20px + var(--safe-bottom));
+        right: calc(16px + var(--safe-right));
+        width: 56px; height: 56px;
+        border-radius: 16px;
+        font-size: 26px;
+        box-shadow: 0 8px 24px rgba(0,0,0,.5);
+      }
+      #btn-fullscreen {
+        bottom: calc(88px + var(--safe-bottom));
+        right: calc(16px + var(--safe-right));
+        width: 48px; height: 48px;
+      }
+      #btn-ajuda {
+        bottom: calc(88px + var(--safe-bottom));
+        right: calc(72px + var(--safe-right));
+        width: 48px; height: 48px;
+      }
+
+      .leaflet-top.leaflet-left { top: calc(74px + var(--safe-top)); left: calc(12px + var(--safe-left)); }
+      .leaflet-control-zoom a {
+        width: 40px !important; height: 40px !important;
+        line-height: 40px !important;
+        font-size: 20px !important;
+      }
+
+      .hint { display: none; }
+
+      .leaflet-popup-content { font-size: 13.5px; margin: 12px 16px; }
+      .leaflet-popup-content-wrapper { max-width: 78vw; }
+
+      .leaflet-bottom.leaflet-left { bottom: calc(14px + var(--safe-bottom)); }
+      .leaflet-bottom.leaflet-right { bottom: calc(80px + var(--safe-bottom)); }
+
+      #busca-wrap {
+        top: calc(66px + var(--safe-top));
+        width: calc(100vw - 24px);
+      }
+
+      #legenda-pop { display: none !important; }
+
+      .modal-card { max-height: calc(100vh - 24px); border-radius: 16px; }
+      .modal-header { padding: 18px 18px 14px; }
+      .modal-header h2 { font-size: 15.5px; }
+      .modal-body { padding: 16px 18px 20px; }
+      .card-info { padding: 16px 18px; }
+      .card-info h3 { font-size: 14.5px; }
+      .card-info p { font-size: 13px; }
+    }
+
+    @media (max-width: 900px) and (orientation: landscape) {
+      aside#painel { max-height: 85vh; }
+    }
+
+    @media (max-width: 380px) {
+      header h1 { font-size: 13px; }
+      header p { font-size: 10px; }
+      .camada { font-size: 13.5px; padding: 11px 10px; }
+      .camada .count { display: none; }
+    }
+    /* ===== BOTÃO SAÚDE — PILL INFORMATIVO ===== */
+    .btn-saude-pill {
+      position: fixed;
+      z-index: 1100;
+      bottom: calc(20px + var(--safe-bottom));
+      right: calc(136px + var(--safe-right));
+
+      display: flex;
+      align-items: center;
+      gap: 10px;
+
+      padding: 10px 14px 10px 12px;
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #fff;
+      text-decoration: none;
+      border-radius: 14px;
+      border: 1px solid rgba(16,185,129,.6);
+
+      box-shadow:
+        0 8px 24px rgba(16,185,129,.45),
+        0 0 0 4px rgba(16,185,129,.12);
+
+      transition: transform .2s ease, box-shadow .25s ease, background .25s ease;
+      animation: saude-flutuar 3s ease-in-out infinite;
+    }
+
+    .btn-saude-pill:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow:
+        0 14px 32px rgba(16,185,129,.6),
+        0 0 0 6px rgba(16,185,129,.18);
+      background: linear-gradient(135deg, #34d399, #10b981);
+    }
+
+    .btn-saude-pill:active {
+      transform: scale(.98);
+    }
+
+    .btn-saude-icone {
+      font-size: 20px;
+      line-height: 1;
+      filter: drop-shadow(0 2px 3px rgba(0,0,0,.3));
+    }
+
+    .btn-saude-texto {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+      min-width: 0;
+    }
+
+    .btn-saude-texto strong {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: .2px;
+      white-space: nowrap;
+    }
+
+    .btn-saude-texto small {
+      font-size: 10.5px;
+      font-weight: 500;
+      opacity: .9;
+      white-space: nowrap;
+    }
+
+    .btn-saude-seta {
+      font-size: 15px;
+      font-weight: 700;
+      transition: transform .2s ease;
+    }
+
+    .btn-saude-pill:hover .btn-saude-seta {
+      transform: translateX(4px);
+    }
+
+    /* Pulso verde ao redor (chama atenção) */
+    .btn-saude-pulso {
+      position: absolute;
+      inset: 0;
+      border-radius: 14px;
+      border: 2px solid rgba(16,185,129,.7);
+      animation: saude-pulso 2.2s ease-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes saude-pulso {
+      0%   { opacity: .9; transform: scale(1); }
+      70%  { opacity: 0;  transform: scale(1.15); }
+      100% { opacity: 0;  transform: scale(1.15); }
+    }
+
+    @keyframes saude-flutuar {
+      0%, 100% { transform: translateY(0); }
+      50%      { transform: translateY(-3px); }
+    }
+
+    /* ===== MOBILE ===== */
+    @media (max-width: 720px) {
+      .btn-saude-pill {
+        bottom: calc(88px + var(--safe-bottom));
+        right: calc(16px + var(--safe-right));
+        left: calc(16px + var(--safe-left));
+        padding: 12px 14px;
+        justify-content: center;
+        animation: none; /* evita conflito com o pulso em telas pequenas */
+      }
+      .btn-saude-texto strong { font-size: 13.5px; }
+      .btn-saude-texto small  { font-size: 10.5px; }
+    }
+
+    /* ===== BOTÃO AJUDE A MAPEAR ===== */
+    .btn-mapear {
+      position: fixed;
+      z-index: 1100;
+      bottom: calc(20px + var(--safe-bottom));
+      right: calc(280px + var(--safe-right));
+
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px 10px 12px;
+
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #fff;
+      border: 1px solid rgba(245,158,11,.6);
+      border-radius: 14px;
+      font-family: inherit;
+      cursor: pointer;
+
+      box-shadow:
+        0 8px 24px rgba(245,158,11,.4),
+        0 0 0 4px rgba(245,158,11,.12);
+
+      transition: transform .2s ease, box-shadow .25s ease;
+      animation: saude-flutuar 3s ease-in-out infinite;
+    }
+    .btn-mapear:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 14px 32px rgba(245,158,11,.55), 0 0 0 6px rgba(245,158,11,.18);
+    }
+    .btn-mapear:active { transform: scale(.98); }
+
+    .btn-mapear-icone { font-size: 20px; }
+    .btn-mapear-texto {
+      display: flex; flex-direction: column; line-height: 1.15; text-align: left;
+    }
+    .btn-mapear-texto strong { font-size: 13px; font-weight: 800; white-space: nowrap; }
+    .btn-mapear-texto small  { font-size: 10.5px; opacity: .9; white-space: nowrap; }
+    .btn-mapear-badge {
+      background: #fff; color: #d97706;
+      font-size: 11px; font-weight: 800;
+      min-width: 20px; height: 20px;
+      border-radius: 999px;
+      display: flex; align-items: center; justify-content: center;
+      padding: 0 6px;
+    }
+
+    /* ===== MODAL MAPEAR ===== */
+    #modal-mapear {
+      position: fixed; inset: 0;
+      z-index: 4000;
+      background: rgba(0,0,0,.75);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow-y: auto;
+    }
+    #modal-mapear.aberto { display: flex; animation: fadeIn .25s ease; }
+
+    .mapear-card { max-width: 560px; }
+
+    .mapear-opcoes {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .mapear-opcao {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 12px 14px;
+      background: rgba(15,23,42,.55);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      cursor: pointer;
+      font-family: inherit;
+      color: var(--text);
+      text-align: left;
+      transition: all .18s;
+    }
+    .mapear-opcao:hover {
+      border-color: var(--accent);
+      background: rgba(56,189,248,.08);
+      transform: translateY(-2px);
+    }
+    .mapear-opcao .emoji { font-size: 22px; line-height: 1; margin-bottom: 4px; }
+    .mapear-opcao strong { font-size: 13.5px; font-weight: 700; }
+    .mapear-opcao small  { font-size: 11px; color: var(--muted); }
+
+    .mapear-form { display: flex; flex-direction: column; gap: 10px; }
+    .mapear-form-titulo {
+      display: flex; align-items: center; gap: 8px;
+      padding: 10px 14px;
+      background: rgba(56,189,248,.08);
+      border: 1px solid rgba(56,189,248,.25);
+      border-radius: 10px;
+      font-size: 13.5px;
+      margin-bottom: 4px;
+    }
+    .mapear-form-titulo span { font-size: 20px; }
+
+    .mapear-label {
+      display: flex; flex-direction: column; gap: 5px;
+      font-size: 12px; font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .4px;
+    }
+    .mapear-input {
+      background: rgba(15,23,42,.7);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color .15s, box-shadow .15s;
+      resize: vertical;
+    }
+    .mapear-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56,189,248,.15);
+    }
+
+    .mapear-local {
+      display: flex; align-items: center; gap: 8px;
+      padding: 10px 14px;
+      background: rgba(16,185,129,.08);
+      border: 1px solid rgba(16,185,129,.25);
+      border-radius: 10px;
+      font-size: 12.5px;
+      color: #cbd5e1;
+    }
+    .mapear-local strong { color: #6ee7b7; font-family: 'Courier New', monospace; }
+
+    .mapear-acoes {
+      display: flex; gap: 8px; margin-top: 6px;
+    }
+    .mapear-btn-primario,
+    .mapear-btn-secundario {
+      flex: 1;
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all .18s;
+    }
+    .mapear-btn-primario {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(16,185,129,.3);
+    }
+    .mapear-btn-primario:hover:not(:disabled) { transform: translateY(-1px); }
+    .mapear-btn-primario:disabled {
+      opacity: .45; cursor: not-allowed; box-shadow: none;
+    }
+    .mapear-btn-secundario {
+      background: rgba(255,255,255,.06);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .mapear-btn-secundario:hover { background: rgba(255,255,255,.12); }
+
+    .mapear-aviso {
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.5;
+      margin-top: 8px;
+    }
+
+    .mapear-lista-titulo {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 0 6px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      color: var(--muted);
+    }
+    .mapear-lista-titulo span {
+      background: rgba(255,255,255,.06);
+      padding: 2px 9px; border-radius: 999px;
+      font-weight: 700;
+    }
+    .mapear-lista-vazio {
+      padding: 16px; text-align: center;
+      color: var(--muted); font-size: 12.5px;
+    }
+    .mapear-lista-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px;
+      background: rgba(15,23,42,.55);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 6px;
+    }
+    .mapear-lista-item .emoji { font-size: 18px; }
+    .mapear-lista-item .info { flex: 1; min-width: 0; }
+    .mapear-lista-item .info strong {
+      display: block; font-size: 13px; font-weight: 700;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .mapear-lista-item .info small {
+      font-size: 11px; color: var(--muted);
+    }
+    .mapear-lista-item .status {
+      font-size: 10px; font-weight: 700;
+      padding: 3px 8px; border-radius: 999px;
+      background: rgba(245,158,11,.15);
+      color: #fde68a;
+      border: 1px solid rgba(245,158,11,.3);
+      text-transform: uppercase;
+      letter-spacing: .4px;
+    }
+    .mapear-lista-item .remover {
+      background: rgba(239,68,68,.12);
+      border: 1px solid rgba(239,68,68,.3);
+      color: #fca5a5;
+      border-radius: 8px;
+      width: 28px; height: 28px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px;
+    }
+    .mapear-lista-item .remover:hover { background: rgba(239,68,68,.25); }
+
+    /* ===== MOBILE ===== */
+    @media (max-width: 720px) {
+      .btn-mapear {
+        bottom: calc(148px + var(--safe-bottom));
+        right: calc(16px + var(--safe-right));
+        left: calc(16px + var(--safe-left));
+        justify-content: center;
+        animation: none;
+      }
+      .btn-mapear-texto small { display: none; }
+
+      .mapear-opcoes { grid-template-columns: 1fr 1fr; }
+      .mapear-card { max-height: calc(100vh - 24px); }
+    }
+
+
+    /* ===== ESTADOS (carregando / erro) ===== */
+    .estado-msg { text-align: center; padding: 24px; color: var(--muted); font-size: 13px; }
+    .estado-msg.compacto { padding: 16px; }
+    .estado-msg.erro { color: #ef4444; }
+
+    /* ===== TÍTULOS DE GRUPO NO PAINEL DE CAMADAS ===== */
+    .camadas-grupo {
+      font-size: 10px; color: #64748b; padding: 6px 12px 2px;
+      text-transform: uppercase; letter-spacing: 1px; font-weight: 700;
+    }
+    .camadas-grupo.separado { padding-top: 12px; }
+
+    /* ===== POPUPS ===== */
+    .pp-tipo { font-size: 11px; color: var(--accent); font-weight: 600; text-transform: uppercase; letter-spacing: .6px; }
+    .pp-nome { font-size: 15px; font-weight: 700; margin-top: 2px; word-break: break-word; }
+    .pp-bloco { margin-top: 8px; padding: 8px 10px; border-radius: 8px; border: 1px solid; }
+    .pp-bloco .pp-titulo { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; }
+    .pp-bloco .pp-destaque { font-size: 13px; color: var(--text); margin-top: 4px; }
+    .pp-linha { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .pp-sub { font-size: 12px; color: #cbd5e1; margin-top: 6px; font-weight: 700; }
+    .pp-bloco.censo  { background: rgba(56,189,248,.08);  border-color: rgba(56,189,248,.2); }
+    .pp-bloco.censo .pp-titulo  { color: #7dd3fc; }
+    .pp-bloco.pop    { background: rgba(34,211,238,.08);  border-color: rgba(34,211,238,.2); }
+    .pp-bloco.pop .pp-titulo    { color: #67e8f9; }
+    .pp-bloco.sinasc { background: rgba(16,185,129,.08);  border-color: rgba(16,185,129,.2); }
+    .pp-bloco.sinasc .pp-titulo { color: #6ee7b7; }
+    .pp-bloco.dom    { background: rgba(168,85,247,.08);  border-color: rgba(168,85,247,.2); }
+    .pp-bloco.dom .pp-titulo    { color: #d8b4fe; }
+
+    /* ===== CONTÊINER DOS BOTÕES FLUTUANTES (Saúde-R + Ajude a mapear) ===== */
+    .acoes-flutuantes {
+      position: fixed;
+      z-index: 1100;
+      bottom: calc(20px + var(--safe-bottom));
+      right: calc(136px + var(--safe-right));
+      display: flex;
+      flex-direction: row-reverse; /* Saúde-R fica à direita, Mapear à esquerda */
+      align-items: center;
+      gap: 12px;
+    }
+    .acoes-flutuantes .btn-saude-pill,
+    .acoes-flutuantes .btn-mapear {
+      position: relative;
+      inset: auto;
+      flex-shrink: 0;
+    }
+    @media (max-width: 720px) {
+      .acoes-flutuantes {
+        bottom: calc(88px + var(--safe-bottom));
+        left: calc(16px + var(--safe-left));
+        right: calc(16px + var(--safe-right));
+        flex-direction: column-reverse;
+        align-items: stretch;
+        gap: 10px;
+      }
+    }
+
+    /* ===== AVISO "CLIQUE NO MAPA" (modal some para liberar o mapa) ===== */
+    .mapear-banner {
+      display: none;
+      position: fixed;
+      z-index: 1200;
+      top: calc(130px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%);
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px 10px 16px;
+      background: rgba(16,185,129,.96);
+      color: #fff;
+      border-radius: 12px;
+      font-size: 13.5px;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(0,0,0,.45);
+      white-space: nowrap;
+    }
+    .mapear-banner.visivel { display: flex; }
+    .mapear-banner button {
+      background: rgba(0,0,0,.25); border: none; color: #fff;
+      padding: 6px 12px; border-radius: 8px; cursor: pointer;
+      font-family: inherit; font-size: 12px; font-weight: 700;
+    }
+    .mapear-reposicionar {
+      margin-left: auto; flex-shrink: 0;
+      background: rgba(255,255,255,.08); border: 1px solid var(--border);
+      color: var(--text); border-radius: 8px; padding: 5px 10px;
+      font-family: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    }
+    .mapear-reposicionar:hover { background: rgba(255,255,255,.16); }
+    @media (max-width: 720px) {
+      .mapear-banner { top: calc(120px + var(--safe-top)); max-width: calc(100vw - 24px); white-space: normal; }
+    }
+    .pp-bloco.sia { background: rgba(239,68,68,.08); border-color: rgba(239,68,68,.22); }
+    .pp-bloco.sia .pp-titulo { color: #fca5a5; }
+    .pp-link { display: inline-block; margin-top: 8px; font-size: 12px; font-weight: 700; color: #7dd3fc; text-decoration: none; }
+    .pp-link:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+
+  <div id="map"></div>
+
+  <header id="header">
+    <div class="logo">🗺️</div>
+    <div class="txt">
+      <h1>Gestão Urbana • Irati/PR</h1>
+      <p>Mapa interativo de município, distritos, setores, bairros e saúde</p>
+    </div>
+  </header>
+
+  <div id="busca-wrap">
+    <div id="busca-box">
+      <span class="lupa">🔍</span>
+      <input
+        type="text"
+        id="busca-input"
+        placeholder="Buscar bairro, distrito, hospital, escola…"
+        autocomplete="off"
+        spellcheck="false"
+      >
+      <button id="busca-limpar" title="Limpar" aria-label="Limpar busca">✕</button>
+    </div>
+    <div id="busca-resultados"></div>
+  </div>
+
+  <div id="aba-backdrop"></div>
+
+  <!-- ============ MENU LATERAL ============ -->
+  <div id="aba-sobre">
+    <div class="aba-header">
+      <div class="aba-logo">🗺️</div>
+      <div class="aba-header-txt">
+        <h2>Painel de Informações</h2>
+        <p>Irati/PR · IBGE 2022 · DATASUS</p>
+      </div>
+      <button class="aba-toggle" id="btn-fechar-aba" title="Fechar" aria-label="Fechar painel">✕</button>
+    </div>
+
+    <!-- TABS -->
+    <div class="aba-tabs">
+      <button class="aba-tab-btn ativa" data-tab="sobre">Sobre</button>
+      <button class="aba-tab-btn" data-tab="saude">Saúde(SUS)</button>
+      <button class="aba-tab-btn" data-tab="domicilios">Domicílios</button>
+      <button class="aba-tab-btn" data-tab="populacao">População</button>
+    </div>
+
+    <div class="aba-conteudo">
+
+      <!-- ================= TAB SOBRE ================= -->
+      <div class="tab-pane ativa" data-pane="sobre">
+        <p class="intro">
+          Este mapa reúne os <strong>limites do município, distritos, setores censitários e bairros</strong> de
+          Irati. Hoje é uma base de consulta; em breve, será uma <strong>ferramenta completa de gestão
+          participativa</strong> ligando cidadãos, gestores de bairro e a administração pública.
+        </p>
+
+        <div class="bloco hoje">
+          <h3>📍 O que já funciona hoje</h3>
+          <ul>
+            <li>Visualização do limite municipal de Irati</li>
+            <li>Camadas de distritos, setores (IBGE 2022) e bairros</li>
+            <li>População e domicílios por bairro, setor e distrito (Censo 2022)</li>
+            <li>População, raça e alfabetização por setor (novo)</li>
+            <li>Indicadores de saúde (SINASC, SIM, SIA) por ano</li>
+            <li>Indicadores de saneamento e infraestrutura (Censo 2022)</li>
+            <li>Pontos de saúde e cultura georreferenciados</li>
+            <li>🔎 Busca de lugares, bairros e distritos</li>
+          </ul>
+        </div>
+
+        <div class="bloco futuro">
+          <h3>🚀 O que está por vir</h3>
+          <ul>
+            <li>Séries históricas completas 2015–2024</li>
+            <li>Gráficos e comparativos por ano</li>
+            <li>Painel de estatísticas por bairro</li>
+            <li>Camadas temáticas: iluminação, buracos, lixo</li>
+            <li>App instalável (PWA) com notificações</li>
+          </ul>
+        </div>
+
+        <div class="bloco cidadao">
+          <h3>🙋 Para o cidadão</h3>
+          <ul>
+            <li>Consultar indicadores do seu bairro</li>
+            <li>Reportar buracos, lixo e iluminação queimada</li>
+            <li>Acompanhar o status da solicitação</li>
+            <li>Ver o que já foi resolvido no seu bairro</li>
+          </ul>
+        </div>
+
+        <div class="bloco gestor">
+          <h3>🧑‍💼 Para o gestor público</h3>
+          <ul>
+            <li>Receber e triar demandas do seu bairro</li>
+            <li>Ver mapa de calor de problemas</li>
+            <li>Acompanhar indicadores de saúde e saneamento</li>
+            <li>Encaminhar solicitações às secretarias</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- ================= TAB SAÚDE ================= -->
+      <div class="tab-pane" data-pane="saude">
+
+        <div class="saude-filtros">
+          <div class="filtro-grupo">
+            <label class="filtro-label">Sistema</label>
+            <select id="sel-sistema" class="filtro-select">
+              <option value="sinasc" selected>SINASC · Nascidos vivos</option>
+              <option value="sim">SIM · Mortalidade</option>
+              <option value="sia">SIA · Ambulatorial</option>
+              <option value="sih">SIH · Internações</option>
+            </select>
+          </div>
+          <div class="filtro-grupo">
+            <label class="filtro-label">Ano</label>
+            <select id="sel-ano" class="filtro-select">
+              <option value="2024" selected>2024</option>
+              <option value="2023">2023</option>
+              <option value="2022">2022</option>
+              <option value="2021">2021</option>
+              <option value="2020">2020</option>
+              <option value="2019">2019</option>
+              <option value="2018">2018</option>
+              <option value="2017">2017</option>
+              <option value="2016">2016</option>
+              <option value="2015">2015</option>
+            </select>
+          </div>
+        </div>
+
+        <p class="intro" id="saude-intro">
+          Indicadores de saúde de Irati/PR · <strong>SINASC 2024</strong>
+        </p>
+
+        <div id="saude-conteudo">
+          <div class="estado-msg">
+            ⏳ Carregando…
+          </div>
+        </div>
+
+        <div class="bloco saude">
+          <h3>📌 Como interpretar</h3>
+          <ul>
+            <li><strong>Cesárea</strong>: OMS recomenda 10–15%</li>
+            <li><strong>Pré-natal adequado</strong>: 7+ consultas</li>
+            <li><strong>Prematuros</strong>: referência ~10%</li>
+            <li><strong>Baixo peso</strong>: referência &lt; 10%</li>
+          </ul>
+        </div>
+
+        <div class="bloco saude">
+          <h3>🔗 Fonte</h3>
+          <ul>
+            <li id="fonte-sistema">SINASC / DATASUS — 2024</li>
+            <li>Ministério da Saúde</li>
+            <li>Atualização anual</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- ================= TAB DOMICÍLIOS ================= -->
+      <div class="tab-pane" data-pane="domicilios">
+        <p class="intro">
+          Indicadores de <strong>domicílios, saneamento e infraestrutura</strong> de Irati/PR, com base no
+          Censo 2022 do IBGE. Dados agregados por <strong>setor censitário</strong> (121 setores).
+        </p>
+
+        <div class="dom-filtros">
+          <div class="filtro-grupo">
+            <label class="filtro-label">Indicador do mapa</label>
+            <select id="sel-indicador-dom" class="filtro-select">
+              <option value="total_dom" selected>Total de domicílios</option>
+              <option value="media_moradores">Média de moradores por domicílio</option>
+              <option value="pct_agua_rede">% Água de rede geral</option>
+              <option value="pct_agua_encanada">% Água encanada em casa</option>
+              <option value="pct_sem_banheiro">% Sem banheiro/sanitário</option>
+              <option value="pct_esgoto_rede">% Esgoto em rede geral</option>
+              <option value="pct_esgoto_fossa">% Esgoto em fossa séptica</option>
+              <option value="pct_esgoto_vala">% Esgoto em vala</option>
+              <option value="pct_lixo_coletado">% Lixo coletado</option>
+              <option value="pct_lixo_queimado">% Lixo queimado</option>
+              <option value="pct_lixo_terreno">% Lixo em terreno baldio</option>
+            </select>
+          </div>
+        </div>
+
+        <p class="intro" id="dom-intro">
+          Quando a camada <strong>Setores - Domicílios</strong> estiver ativa, os setores serão
+          coloridos pelo indicador escolhido.
+        </p>
+
+        <div id="dom-stats">
+          <div class="estado-msg compacto">
+            ⏳ Aguardando carregamento da camada…
+          </div>
+        </div>
+
+        <div class="bloco dom">
+          <h3>📊 Sobre os indicadores</h3>
+          <ul>
+            <li><strong>Água de rede</strong>: abastecimento pela rede geral</li>
+            <li><strong>Água encanada</strong>: chega encanada dentro de casa</li>
+            <li><strong>Esgoto em rede</strong>: destino adequado (rede geral/pluvial)</li>
+            <li><strong>Esgoto em vala</strong>: destino inadequado</li>
+            <li><strong>Sem banheiro</strong>: domicílios sem banheiro nem sanitário</li>
+            <li><strong>Lixo coletado</strong>: coleta por serviço de limpeza</li>
+          </ul>
+        </div>
+
+        <div class="bloco dom">
+          <h3>🔗 Fonte</h3>
+          <ul>
+            <li>Censo 2022 / IBGE — Agregado de Domicílios</li>
+            <li>121 setores censitários de Irati</li>
+            <li>Atualização decenal</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- ================= TAB POPULAÇÃO ================= -->
+      <div class="tab-pane" data-pane="populacao">
+        <p class="intro">
+          Indicadores de <strong>população, cor/raça e alfabetização</strong> por
+          <strong>setor censitário</strong> de Irati/PR. Fonte: Censo 2022 / IBGE.
+        </p>
+
+        <div class="dom-filtros">
+          <div class="filtro-grupo">
+            <label class="filtro-label">Indicador do mapa</label>
+            <select id="sel-indicador-pop" class="filtro-select">
+              <option value="demografia_V01006" selected>População total</option>
+              <option value="demografia_V01007">População masculina</option>
+              <option value="demografia_V01008">População feminina</option>
+              <option value="raca_V01317">Pessoas brancas</option>
+              <option value="raca_V01318">Pessoas pretas</option>
+              <option value="raca_V01319">Pessoas amarelas</option>
+              <option value="raca_V01320">Pessoas pardas</option>
+              <option value="raca_V01321">Pessoas indígenas</option>
+              <option value="alfabetizacao_V00900">Alfabetizados 15+</option>
+              <option value="alfabetizacao_V00901">Analfabetos 15+</option>
+              <option value="alfabetizacao_V00912">Homens alfabetizados 15+</option>
+              <option value="alfabetizacao_V00914">Mulheres alfabetizadas 15+</option>
+            </select>
+          </div>
+        </div>
+
+        <p class="intro" id="pop-intro">
+          Quando a camada <strong>Setores — População</strong> estiver ativa, os setores serão
+          coloridos pelo indicador escolhido.
+        </p>
+
+        <div id="pop-stats">
+          <div class="estado-msg compacto">
+            ⏳ Aguardando carregamento da camada…
+          </div>
+        </div>
+
+        <div class="bloco pop">
+          <h3>📊 Sobre os indicadores</h3>
+          <ul>
+            <li><strong>População total</strong>: total de moradores do setor</li>
+            <li><strong>Cor/raça</strong>: pessoas brancas, pretas, amarelas, pardas e indígenas</li>
+            <li><strong>Alfabetização</strong>: pessoas de 15 anos ou mais que sabem/não sabem ler e escrever</li>
+          </ul>
+        </div>
+
+        <div class="bloco pop">
+          <h3>🔗 Fonte</h3>
+          <ul>
+            <li>Censo 2022 / IBGE — Agregado de Pessoas</li>
+            <li>121 setores censitários de Irati</li>
+            <li>Atualização decenal</li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="aba-foot">
+      <span class="tag">IBGE 2022</span>
+      <span class="tag saude">DATASUS</span>
+      <span class="tag dom">Domicílios</span>
+      <span class="tag pop">População</span>
+      <div style="margin-top:6px;">Irati/PR</div>
+    </div>
+
+    <div class="aba-tab" id="aba-tab" title="Mostrar painel">
+      <span class="icone">ℹ️</span>
+      <span>Info</span>
+    </div>
+  </div>
+
+  <!-- ============ PAINEL DE CAMADAS ============ -->
+  <aside id="painel">
+    <div class="titulo">
+      <span>Camadas</span>
+      <button id="btn-fechar-painel" title="Fechar" aria-label="Fechar camadas">✕</button>
+    </div>
+
+    <div class="camadas">
+      <div class="camadas-grupo">Áreas</div>
+
+      <label class="camada">
+        <input type="checkbox" id="chk-cidade" checked>
+        <span class="switch"></span>
+        <span class="bolinha" style="background:var(--cidade)"></span>
+        <span class="nome">Limite municipal</span>
+        <span class="count" data-count="cidade">0</span>
+      </label>
+
+      <label class="camada">
+        <input type="checkbox" id="chk-distritos" checked>
+        <span class="switch"></span>
+        <span class="bolinha" style="background:var(--distrito)"></span>
+        <span class="nome">Distritos</span>
+        <span class="count" data-count="distritos">0</span>
+      </label>
+
+      <label class="camada">
+        <input type="checkbox" id="chk-setores">
+        <span class="switch"></span>
+        <span class="bolinha" style="background:var(--setor)"></span>
+        <span class="nome">Setores censitários</span>
+        <span class="count" data-count="setores">0</span>
+      </label>
+
+      <label class="camada">
+        <input type="checkbox" id="chk-setores_dom">
+        <span class="switch"></span>
+        <span class="bolinha" style="background:var(--domicilio)"></span>
+        <span class="nome">🏠 Setores — Domicílios</span>
+        <span class="count" data-count="setores_dom">0</span>
+      </label>
+
+      <label class="camada">
+        <input type="checkbox" id="chk-setores_pop">
+        <span class="switch"></span>
+        <span class="bolinha" style="background:var(--populacao)"></span>
+        <span class="nome">👥 Setores — População</span>
+        <span class="count" data-count="setores_pop">0</span>
+      </label>
+
+      <label class="camada">
+        <input type="checkbox" id="chk-bairros">
+        <span class="switch"></span>
+        <span class="bolinha" style="background:var(--bairro)"></span>
+        <span class="nome">Bairros</span>
+        <span class="count" data-count="bairros">0</span>
+      </label>
+
+      <label class="camada">
+        <input type="checkbox" id="chk-areaVerde">
+        <span class="switch"></span>
+        <span class="bolinha" style="background:#a78bfa"></span>
+        <span class="nome">🌳Área Verde</span>
+        <span class="count" data-count="areaVerde">0</span>
+      </label>
+
+      <div class="camadas-grupo separado">Lugares</div>
+
+      <label class="camada">
+        <input type="checkbox" id="chk-saude">
+        <span class="switch"></span>
+        <span class="bolinha" style="background:#ef4444"></span>
+        <span class="nome">🏥 Saúde (SUS)</span>
+        <span class="count" data-count="saude">0</span>
+      </label>
+
+      <label class="camada">
+        <input type="checkbox" id="chk-cultura">
+        <span class="switch"></span>
+        <span class="bolinha" style="background:#a78bfa"></span>
+        <span class="nome">🎭 Cultura</span>
+        <span class="count" data-count="cultura">0</span>
+      </label>
+
+      <label class="camada">
+        <input type="checkbox" id="chk-educacao">
+        <span class="switch"></span>
+        <span class="bolinha" style="background:#ef4444"></span>
+        <span class="nome">🏫 Educação</span>
+        <span class="count" data-count="educacao">0</span>
+      </label>
+    </div>
+
+    <div class="rodape">
+      <span>Fonte: IBGE / Prefeitura / DATASUS</span>
+      <span id="zoom-info">z11</span>
+    </div>
+  </aside>
+
+  <button id="btn-abrir-painel" title="Mostrar camadas" aria-label="Mostrar camadas">
+    🗂️
+    <span class="badge" id="badge-camadas">0</span>
+  </button>
+
+  <button class="btn-flutuante" id="btn-ajuda" title="O que é o quê?" aria-label="Ajuda">📖</button>
+  <button class="btn-flutuante" id="btn-fullscreen" title="Tela cheia" aria-label="Tela cheia">⛶</button>
+
+<div class="acoes-flutuantes">
+<a href="https://saude.irati.xyz" target="_blank" rel="noopener"
+   class="btn-saude-pill" id="btn-saude-flutuante"
+   title="Projeto Saúde-R — dados DATASUS e geoterritorialização"
+   aria-label="Abrir projeto Saúde-R">
+  <span class="btn-saude-icone">🩺</span>
+  <span class="btn-saude-texto">
+    <strong>Projeto Saúde-R</strong>
+    <small>Dados SUS · Geoterritório</small>
+  </span>
+  <span class="btn-saude-seta">→</span>
+  <span class="btn-saude-pulso"></span>
+</a>
+
+<button class="btn-mapear" id="btn-mapear" title="Ajude a mapear a cidade">
+  <span class="btn-mapear-icone">📍</span>
+  <span class="btn-mapear-texto">
+    <strong>Ajude a mapear</strong>
+    <small>Comércio · Farmácia · Serviços</small>
+  </span>
+  <span class="btn-mapear-badge" id="badge-mapear">0</span>
+</button>
+</div>
+
+  <div class="hint">
+    <b>Dica:</b> use a busca ou toque num polígono. Painel à direita liga/desliga camadas.
+  </div>
+
+  <div id="legenda-pop">
+    <div style="font-weight:700;margin-bottom:8px;color:#38bdf8;text-transform:uppercase;letter-spacing:.5px;font-size:10.5px" id="legenda-titulo">População</div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <span style="width:14px;height:14px;background:rgb(56,189,248);border-radius:3px"></span> Menor
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;margin-top:4px">
+      <span style="width:14px;height:14px;background:rgb(255,59,48);border-radius:3px"></span> Maior
+    </div>
+  </div>
+
+  <!-- ============ MODAL EXPLICATIVO ============ -->
+  <div id="modal-info" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="icone">📖</div>
+        <div style="flex:1;min-width:0">
+          <h2 id="modal-titulo">Entenda as divisões do mapa</h2>
+          <p>Município, distrito, setor, bairro, saúde, domicílios e população</p>
+        </div>
+        <button class="modal-fechar" id="btn-fechar-modal" aria-label="Fechar">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="card-info cidade">
+          <div class="cabecalho">
+            <span class="emoji">🏙️</span>
+            <h3>Município</h3>
+          </div>
+          <div class="subtitulo">Unidade político-administrativa</div>
+          <p>É a <strong>unidade territorial oficial</strong> do Brasil. Tem prefeito, Câmara de Vereadores, leis próprias.</p>
+          <div class="exemplo"><b>Exemplo:</b> Irati • Código IBGE 4110706</div>
+        </div>
+
+        <div class="card-info distrito">
+          <div class="cabecalho">
+            <span class="emoji">🏘️</span>
+            <h3>Distrito</h3>
+          </div>
+          <div class="subtitulo">Subdivisão do município</div>
+          <p>Um município pode ter vários distritos. Serve para organização administrativa e censo.</p>
+          <div class="exemplo"><b>Exemplo:</b> Irati tem 4 distritos</div>
+        </div>
+
+        <div class="card-info setor">
+          <div class="cabecalho">
+            <span class="emoji">📊</span>
+            <h3>Setor censitário</h3>
+          </div>
+          <div class="subtitulo">Unidade de coleta do IBGE</div>
+          <p>É a <strong>menor unidade territorial</strong> usada pelo IBGE pra contar a população.</p>
+        </div>
+
+        <div class="card-info bairro">
+          <div class="cabecalho">
+            <span class="emoji">🏡</span>
+            <h3>Bairro</h3>
+          </div>
+          <div class="subtitulo">Divisão urbana do município</div>
+          <p>É a <strong>divisão mais conhecida pelo morador</strong>. Cada bairro tem nome e identidade.</p>
+          <div class="exemplo"><b>Exemplo:</b> Centro, Rio Bonito, Jardim Aeroporto…</div>
+        </div>
+
+        <div class="card-info saude">
+          <div class="cabecalho">
+            <span class="emoji">🏥</span>
+            <h3>Indicadores de Saúde</h3>
+          </div>
+          <div class="subtitulo">SINASC · SIM · SIA · DATASUS</div>
+          <p>Os sistemas do DATASUS reúnem dados de nascidos vivos, mortalidade e produção ambulatorial.</p>
+          <div class="exemplo"><b>Fonte:</b> Ministério da Saúde · Atualização anual</div>
+        </div>
+
+        <div class="card-info dom">
+          <div class="cabecalho">
+            <span class="emoji">🏠</span>
+            <h3>Domicílios e Saneamento</h3>
+          </div>
+          <div class="subtitulo">Censo 2022 · IBGE</div>
+          <p>Indicadores de <strong>água, esgoto, lixo, banheiro</strong> e tipo de moradia por setor censitário.</p>
+          <div class="exemplo"><b>Fonte:</b> IBGE Censo 2022 · Agregado de Domicílios</div>
+        </div>
+
+        <div class="card-info pop">
+          <div class="cabecalho">
+            <span class="emoji">👥</span>
+            <h3>População, Raça e Alfabetização</h3>
+          </div>
+          <div class="subtitulo">Censo 2022 · IBGE</div>
+          <p>Contagens de <strong>população total, por sexo, cor/raça</strong> e <strong>alfabetização</strong> por setor censitário.</p>
+          <div class="exemplo"><b>Fonte:</b> IBGE Censo 2022 · Agregado de Pessoas</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<!-- ============ MODAL: AJUDE A MAPEAR ============ -->
+<div class="mapear-banner" id="mapear-banner">
+  <span>📍 Clique no mapa para marcar o local</span>
+  <button type="button" id="btn-banner-cancelar">Cancelar</button>
+</div>
+
+<div id="modal-mapear" role="dialog" aria-modal="true" aria-labelledby="mapear-titulo">
+  <div class="modal-card mapear-card">
+    <div class="modal-header">
+      <div class="icone" style="background:linear-gradient(135deg,#10b981,#059669)">📍</div>
+      <div style="flex:1;min-width:0">
+        <h2 id="mapear-titulo">Ajude a mapear Irati</h2>
+        <p>Comércio, farmácias, serviços e pontos de referência</p>
+      </div>
+      <button class="modal-fechar" id="btn-fechar-mapear" aria-label="Fechar">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <p class="intro" style="margin-bottom:16px">
+        O mapa já reúne dados oficiais de saúde, educação e população. Mas a cidade
+        também é feita de <strong>comércio, farmácias, padarias, oficinas e serviços</strong>
+        que não aparecem nas bases públicas. Você pode ajudar a completar esse mapa!
+      </p>
+
+      <div class="mapear-opcoes">
+        <button class="mapear-opcao" data-tipo="farmacia">
+          <span class="emoji">💊</span>
+          <strong>Farmácia</strong>
+          <small>Onde tem remédio perto de você</small>
+        </button>
+        <button class="mapear-opcao" data-tipo="comercio">
+          <span class="emoji">🏪</span>
+          <strong>Comércio</strong>
+          <small>Mercado, loja, padaria</small>
+        </button>
+        <button class="mapear-opcao" data-tipo="servico">
+          <span class="emoji">🔧</span>
+          <strong>Serviço</strong>
+          <small>Oficina, salão, mecânica</small>
+        </button>
+        <button class="mapear-opcao" data-tipo="saude">
+          <span class="emoji">🩺</span>
+          <strong>Saúde</strong>
+          <small>Clínica, consultório, laboratório</small>
+        </button>
+        <button class="mapear-opcao" data-tipo="referencia">
+          <span class="emoji">📌</span>
+          <strong>Referência</strong>
+          <small>Praça, igreja, escola, ponto de ônibus</small>
+        </button>
+        <button class="mapear-opcao" data-tipo="outro">
+          <span class="emoji">➕</span>
+          <strong>Outro</strong>
+          <small>Qualquer lugar importante</small>
+        </button>
+      </div>
+
+      <form id="form-mapear" class="mapear-form" style="display:none">
+        <div class="mapear-form-titulo">
+          <span id="mapear-tipo-emoji">📍</span>
+          <strong id="mapear-tipo-nome">Novo ponto</strong>
+        </div>
+
+        <label class="mapear-label">
+          Nome do lugar *
+          <input type="text" id="mapear-nome" class="mapear-input" placeholder="Ex.: Farmácia São João" required maxlength="80">
+        </label>
+
+        <label class="mapear-label">
+          Endereço ou referência
+          <input type="text" id="mapear-endereco" class="mapear-input" placeholder="Ex.: Rua XV de Novembro, 500 — Centro" maxlength="120">
+        </label>
+
+        <label class="mapear-label">
+          Observação (opcional)
+          <textarea id="mapear-obs" class="mapear-input" rows="2" placeholder="Horário, telefone, ponto de referência…" maxlength="200"></textarea>
+        </label>
+
+        <div class="mapear-local">
+          <span>📍 Localização:</span>
+          <strong id="mapear-coords">Clique no mapa para marcar</strong>
+          <button type="button" class="mapear-reposicionar" id="btn-reposicionar">Marcar no mapa</button>
+        </div>
+
+        <div class="mapear-acoes">
+          <button type="button" class="mapear-btn-secundario" id="btn-cancelar-mapear">Cancelar</button>
+          <button type="submit" class="mapear-btn-primario" id="btn-salvar-mapear" disabled>
+            Salvar ponto
+          </button>
+        </div>
+
+        <p class="mapear-aviso">
+          ⚠️ Os pontos enviados ficam salvos no seu navegador e serão revisados antes de aparecer no mapa público.
+        </p>
+      </form>
+
+      <div id="mapear-lista-wrap" style="margin-top:16px">
+        <div class="mapear-lista-titulo">
+          <strong>Meus pontos enviados</strong>
+          <span id="mapear-lista-count">0</span>
+        </div>
+        <div id="mapear-lista"></div>
+      </div>
+    </div>
+  </div>
+</div> 
+<script>
+  /* ============ MAPA ============ */
+  const isMobile = () => window.matchMedia('(max-width: 720px)').matches;
+
+  const map = L.map('map', {
+    zoomControl: true,
+    tap: true,
+    touchZoom: true,
+    dragging: true
+  }).setView([-25.47, -50.65], 11);
+
+  const satelite = L.tileLayer(
+    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    { attribution: 'Tiles &copy; Esri', maxZoom: 19 }
+  );
+
+  const rotulos = L.tileLayer(
+    'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+    { attribution: '&copy; Esri', maxZoom: 19, opacity: 0.9 }
+  );
+
+  satelite.addTo(map);
+  rotulos.addTo(map);
+
+  L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map);
+
+  /* ============ DADOS ============ */
+  const BASE = 'https://cdn.jsdelivr.net/gh/ysilva13998-create/meu-mapa@main/geojson';
+  const BASE_GERAL = 'https://cdn.jsdelivr.net/gh/ysilva13998-create/meu-mapa@main/geral';
+
+  const config = {
+    cidade: {
+      tipo: 'area',
+      url: `${BASE}/cidade-irati.geojson`,
+      cor: '#ef4444', peso: 3,
+      campo: 'nm_mun', label: 'Limite municipal'
+    },
+    distritos: {
+      tipo: 'area',
+      url: `${BASE}/distritos_censo_2022.geojson?v=10`,
+      cor: '#3b82f6', peso: 2,
+      campo: 'nm_dist', label: 'Distrito'
+    },
+    setores: {
+      tipo: 'area',
+      url: `${BASE}/irati_setores_censo_2022.geojson?v=10`,
+      cor: '#f59e0b', peso: 1,
+      campo: 'code_tract', label: 'Setor censitário'
+    },
+    setores_dom: {
+      tipo: 'area',
+      url: `${BASE}/irati_setores_domicilio_2022.geojson?v=1`,
+      cor: '#a855f7', peso: 1,
+      campo: 'name_neighborhood', label: 'Setor — Domicílios'
+    },
+    setores_pop: {
+      tipo: 'area',
+      url: `${BASE}/irati_setores_censo_pop_2022.geojson?v=1`,
+      cor: '#22d3ee', peso: 1,
+      campo: 'name_neighborhood', label: 'Setor — População'
+    },
+    bairros: {
+      tipo: 'area',
+      url: `${BASE}/bairros_irati_censo_2022.geojson?v=10`,
+      cor: '#22c55e', peso: 1.5,
+      campo: 'nm_bairro', label: 'Bairro'
+    },
+    areaVerde: {
+      tipo: 'area',
+      url: `${BASE}/lugares/areaVerde.geojson`,
+      cor: '#a78bfa', peso: 2.5,
+      campo: 'nome', label: 'Área Verde'
+    },
+    saude: {
+      tipo: 'ponto',
+      url: `${BASE}/lugares/saude.geojson?v=10`,
+      cor: '#ef4444', icone: '🏥', sia: true,
+      campo: 'nome', label: 'Saúde'
+    },
+    cultura: {
+      tipo: 'ponto',
+      url: `${BASE}/lugares/cultura.geojson`,
+      cor: '#a78bfa', icone: '🎭',
+      campo: 'nome', label: 'Cultura'
+    },
+    educacao: {
+      tipo: 'ponto',
+      url: `${BASE}/lugares/educacao.geojson`,
+      cor: '#a78bfa', icone: '🏫',
+      campo: 'nome', label: 'Educação'
+    }
+  };
+
+  const camadas = {};
+
+  /* ============ SISTEMAS DATASUS ============ */
+  const SISTEMAS = {
+    sinasc: { nome: 'SINASC', descricao: 'Nascidos vivos', cor: 'sinasc', icone: '👶' },
+    sim:    { nome: 'SIM',    descricao: 'Mortalidade',    cor: 'sim',    icone: '⚰️' },
+    sia:    { nome: 'SIA',    descricao: 'Ambulatorial',   cor: 'sia',    icone: '🩺' },
+    sih:    { nome: 'SIH',    descricao: 'Internações',    cor: 'sih',    icone: '🏥' }
+  };
+
+  let sistemaAtual = 'sinasc';
+  let anoAtual = 2024;
+
+  /* ============ INDICADORES DE DOMICÍLIO ============ */
+  const INDICADORES_DOM = {
+    total_dom:         { label: 'Total de domicílios',            formato: 'numero',  tipo: 'absoluto' },
+    media_moradores:   { label: 'Média de moradores',             formato: 'decimal', tipo: 'media' },
+    pct_agua_rede:     { label: '% Água de rede',                 formato: 'percent', tipo: 'percentual' },
+    pct_agua_encanada: { label: '% Água encanada em casa',        formato: 'percent', tipo: 'percentual' },
+    pct_sem_banheiro:  { label: '% Sem banheiro',                 formato: 'percent', tipo: 'percentual' },
+    pct_esgoto_rede:   { label: '% Esgoto em rede',               formato: 'percent', tipo: 'percentual' },
+    pct_esgoto_fossa:  { label: '% Esgoto em fossa séptica',      formato: 'percent', tipo: 'percentual' },
+    pct_esgoto_vala:   { label: '% Esgoto em vala',               formato: 'percent', tipo: 'percentual' },
+    pct_lixo_coletado: { label: '% Lixo coletado',                formato: 'percent', tipo: 'percentual' },
+    pct_lixo_queimado: { label: '% Lixo queimado',                formato: 'percent', tipo: 'percentual' },
+    pct_lixo_terreno:  { label: '% Lixo em terreno',              formato: 'percent', tipo: 'percentual' }
+  };
+
+  let indicadorDomAtual = 'total_dom';
+
+  /* ============ INDICADORES DE POPULAÇÃO ============ */
+  const INDICADORES_POP = {
+    demografia_V01006:    { label: 'População total' },
+    demografia_V01007:    { label: 'População masculina' },
+    demografia_V01008:    { label: 'População feminina' },
+    raca_V01317:          { label: 'Pessoas brancas' },
+    raca_V01318:          { label: 'Pessoas pretas' },
+    raca_V01319:          { label: 'Pessoas amarelas' },
+    raca_V01320:          { label: 'Pessoas pardas' },
+    raca_V01321:          { label: 'Pessoas indígenas' },
+    alfabetizacao_V00900: { label: 'Alfabetizados 15+' },
+    alfabetizacao_V00901: { label: 'Analfabetos 15+' },
+    alfabetizacao_V00912: { label: 'Homens alfabetizados 15+' },
+    alfabetizacao_V00914: { label: 'Mulheres alfabetizadas 15+' }
+  };
+
+  let indicadorPopAtual = 'demografia_V01006';
+
+  /* ============ UTILITÁRIOS ============ */
+  function pegarNome(props, campoPreferido) {
+    if (!props) return 'Sem nome';
+    if (campoPreferido && props[campoPreferido]) return props[campoPreferido];
+    const candidatos = [
+      'name_neighborhood', 'nm_bairro', 'nm_dist', 'nm_mun', 'nm_uf',
+      'NM_BAIRRO','NM_DIST','NM_MUN',
+      'NOME_BAIRRO','NOME_DIST','NOME_MUN',
+      'BAIRRO','DISTRITO','MUNICIPIO',
+      'code_tract','CD_SETOR','CD_GEOCODI',
+      'NOME','NOME_COMPLETO','nome','name'
+    ];
+    for (const k of candidatos) if (props[k]) return props[k];
+    for (const k of Object.keys(props)) {
+      const v = props[k];
+      if (typeof v === 'string' && v.length > 1 && v.length < 60 && !/^\d+$/.test(v)) return v;
+    }
+    return '(sem nome)';
+  }
+
+  function fmtNumero(v) {
+    if (v == null) return '—';
+    return Number(v).toLocaleString('pt-BR');
+  }
+
+  function fmtPercent(v) {
+    if (v == null) return '—';
+    return `${Number(v).toFixed(1).replace('.', ',')}%`;
+  }
+
+  function fmtDecimal(v) {
+    if (v == null) return '—';
+    return Number(v).toFixed(2).replace('.', ',');
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[c]);
+  }
+
+  /** Mínimo e máximo de uma lista de features (padrão 0–1 se vazio). */
+  function faixa(features, extrair, filtro = Number.isFinite) {
+    const v = features.map(extrair).filter(filtro);
+    return v.length ? { min: Math.min(...v), max: Math.max(...v) } : { min: 0, max: 1 };
+  }
+
+  function renderExtra(chave, valor) {
+    let exibido = valor;
+    if (typeof valor === 'number' && Number.isFinite(valor)) {
+      exibido = valor.toLocaleString('pt-BR');
+    } else if (typeof valor === 'string' && /^\d+(\.\d+)?$/.test(valor)) {
+      const num = Number(valor);
+      if (!isNaN(num) && num >= 1000) exibido = num.toLocaleString('pt-BR');
+    }
+    return `<div style="color:#94a3b8;font-size:11.5px;margin-top:4px">
+      <b style="color:#cbd5e1">${chave}</b>: ${exibido}
+    </div>`;
+  }
+
+  /* ============ POPUP ============ */
+  const pp = {
+    linha: txt => `<div class="pp-linha">${txt}</div>`,
+    sub:   txt => `<div class="pp-sub">${txt}</div>`,
+    bloco: (tema, titulo, destaque, linhas = []) => `
+      <div class="pp-bloco ${tema}">
+        <div class="pp-titulo">${titulo}</div>
+        <div class="pp-destaque">${destaque}</div>
+        ${linhas.filter(Boolean).join('')}
+      </div>`
+  };
+
+  function popupHTML(nome, tipo, p) {
+    const pop = p.populacao ?? p.V0001 ?? null;
+    const dom = p.domicilios ?? p.V0007 ?? null;
+    const blocos = [];
+
+    if (pop != null) {
+      blocos.push(pp.bloco('censo', 'Censo 2022', `<b>População:</b> ${fmtNumero(pop)}`,
+        [dom != null && pp.linha(`Domicílios: ${fmtNumero(dom)}`)]));
+    }
+
+    if (p.demografia_V01006 != null) {
+      const alfab = Number(p.alfabetizacao_V00900) || 0;
+      const analfab = Number(p.alfabetizacao_V00901) || 0;
+      const base = alfab + analfab;
+      const pctAnalfab = base > 0 ? ((analfab / base) * 100).toFixed(1).replace('.', ',') : '—';
+      blocos.push(pp.bloco('pop', 'População · Censo 2022',
+        `<b>Total:</b> ${fmtNumero(Number(p.demografia_V01006) || 0)}`, [
+        pp.linha(`Masculino: ${fmtNumero(p.demografia_V01007)} · Feminino: ${fmtNumero(p.demografia_V01008)}`),
+        pp.sub('🌎 Cor/raça'),
+        pp.linha(`Branca: ${fmtNumero(p.raca_V01317)}`),
+        pp.linha(`Parda: ${fmtNumero(p.raca_V01320)}`),
+        pp.linha(`Preta: ${fmtNumero(p.raca_V01318)}`),
+        pp.linha(`Amarela: ${fmtNumero(p.raca_V01319)} · Indígena: ${fmtNumero(p.raca_V01321)}`),
+        pp.sub('📚 Alfabetização (15+)'),
+        pp.linha(`Alfabetizados: ${fmtNumero(p.alfabetizacao_V00900)}`),
+        pp.linha(`Analfabetos: ${fmtNumero(p.alfabetizacao_V00901)} (${pctAnalfab}%)`)
+      ]));
+    }
+
+    if (p.sinasc_2024 != null) {
+      blocos.push(pp.bloco('sinasc', 'SINASC 2024', `<b>Nascidos vivos:</b> ${fmtNumero(p.sinasc_2024)}`, [
+        p.cesareas != null && pp.linha(`Cesáreas: ${p.cesareas} (${p.pct_cesarea}%)`),
+        p.prematuros != null && pp.linha(`Prematuros: ${p.prematuros} (${p.pct_prematuro}%)`)
+      ]));
+    }
+
+    if (p.total_dom != null) {
+      blocos.push(pp.bloco('dom', 'Domicílios · Censo 2022', `<b>Total de domicílios:</b> ${fmtNumero(p.total_dom)}`, [
+        pp.linha(`Moradores: ${fmtNumero(p.total_moradores)}`),
+        pp.linha(`Média de moradores: ${fmtDecimal(p.media_moradores)}`),
+        pp.linha(`Casas: ${fmtNumero(p.casas)} · Apartamentos: ${fmtNumero(p.apartamentos)}`),
+        pp.sub('💧 Água'),
+        pp.linha(`Rede geral: ${fmtPercent(p.pct_agua_rede)}`),
+        pp.linha(`Encanada em casa: ${fmtPercent(p.pct_agua_encanada)}`),
+        pp.sub('🚽 Esgoto'),
+        pp.linha(`Rede geral: ${fmtPercent(p.pct_esgoto_rede)}`),
+        pp.linha(`Fossa séptica: ${fmtPercent(p.pct_esgoto_fossa)}`),
+        pp.linha(`Vala: ${fmtPercent(p.pct_esgoto_vala)}`),
+        pp.linha(`Sem banheiro: ${fmtPercent(p.pct_sem_banheiro)}`),
+        pp.sub('🗑️ Lixo'),
+        pp.linha(`Coletado: ${fmtPercent(p.pct_lixo_coletado)}`),
+        pp.linha(`Queimado: ${fmtPercent(p.pct_lixo_queimado)}`),
+        pp.linha(`Em terreno: ${fmtPercent(p.pct_lixo_terreno)}`)
+      ]));
+    }
+
+    const extras = ['cd_bairro', 'cd_dist', 'cd_mun', 'sigla_uf', 'code_tract']
+      .filter(k => p[k] != null && p[k] !== '')
+      .map(k => renderExtra(k, p[k]));
+
+    return `
+      <div style="min-width:220px">
+        <div class="pp-tipo">${tipo}</div>
+        <div class="pp-nome">${nome}</div>
+        ${blocos.join('')}
+        ${extras.join('')}
+      </div>`;
+  }
+
+  /* ============ SIA POR CNES (popup das unidades de saúde) ============ */
+  const URL_DASHBOARD_SIA = 'sia.html'; // página do dashboard (mesma pasta do index)
+  let dadosSia = {};
+
+  // { "<cnes>": { competencia, total_procedimentos, ... } } — mesmo arquivo usado pelo dashboard
+  fetch(`${BASE_GERAL}/sia_cnes.json`)
+    .then(r => (r.ok ? r.json() : {}))
+    .then(j => { dadosSia = j; })
+    .catch(() => {});
+
+  function montarConteudoBox(feature, dadosSia) {
+    const props = feature.properties || {};
+    const cnes = String(props.cnes ?? props.CNES ?? props.co_cnes ?? '').trim();
+
+    if (!cnes) return pp.linha('CNES não informado.');
+
+    const info = dadosSia[cnes];
+    const urlDashboard = `${URL_DASHBOARD_SIA}?cnes=${encodeURIComponent(cnes)}`;
+    const resumo = info
+      ? pp.linha(`Procedimentos (${escapeHtml(info.competencia)}): <b>${fmtNumero(info.total_procedimentos)}</b>`)
+      : pp.linha('Sem dados do SIA carregados para este CNES.');
+
+    return `
+      <div class="pp-bloco sia">
+        <div class="pp-titulo">SIA-SUS</div>
+        <div class="pp-destaque"><b>CNES:</b> ${escapeHtml(cnes)}</div>
+        ${resumo}
+        <a class="pp-link" href="${urlDashboard}" target="_blank" rel="noopener noreferrer">📊 Abrir dashboard do SIA</a>
+      </div>`;
+  }
+
+  function criarMarcador(feature, cfg) {
+    const [lng, lat] = feature.geometry.coordinates;
+    if (!lng && !lat) return null;
+
+    const props = feature.properties || {};
+    const nome = props.nome || props.NOME || props.name || cfg.label;
+
+    const iconHTML = `
+      <div style="
+        width: 32px; height: 32px;
+        background: ${cfg.cor};
+        border: 2px solid white;
+        border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 16px;
+        box-shadow: 0 2px 8px rgba(0,0,0,.5);
+        cursor: pointer;
+      ">${cfg.icone}</div>`;
+
+    const icone = L.divIcon({
+      html: iconHTML,
+      className: 'marcador-ponto',
+      iconSize: [32, 32],
+      iconAnchor: [16, 16],
+      popupAnchor: [0, -16]
+    });
+
+    const marker = L.marker([lat, lng], { icon: icone, title: nome });
+
+    let extrasHTML = '';
+    if (props.categoria) extrasHTML += `<div style="color:#94a3b8;font-size:11.5px;margin-top:4px"><b style="color:#cbd5e1">categoria</b>: ${props.categoria}</div>`;
+    if (props.subtipo)   extrasHTML += `<div style="color:#94a3b8;font-size:11.5px;margin-top:4px"><b style="color:#cbd5e1">subtipo</b>: ${props.subtipo}</div>`;
+
+    const jaMostrados = new Set(['nome','NOME','name','categoria','subtipo','lat','long','cnes','CNES','co_cnes']);
+    const outros = Object.entries(props)
+      .filter(([k, v]) => !jaMostrados.has(k) && v != null && v !== '' && typeof v !== 'object')
+      .slice(0, 6)
+      .map(([k, v]) => `<div style="color:#94a3b8;font-size:11.5px;margin-top:4px"><b style="color:#cbd5e1">${k}</b>: ${v}</div>`)
+      .join('');
+
+    marker.bindPopup(() => `
+      <div style="min-width:180px">
+        <div style="font-size:11px;color:${cfg.cor};font-weight:600;text-transform:uppercase;letter-spacing:.6px">${cfg.label}</div>
+        <div style="font-size:15px;font-weight:700;margin-top:2px;word-break:break-word">${nome}</div>
+        ${extrasHTML}
+        ${outros}
+        ${cfg.sia ? montarConteudoBox(feature, dadosSia) : ''}
+      </div>`);
+
+    return marker;
+  }
+
+  function atualizarBadge() {
+    const ativas = Object.keys(config).filter(n => {
+      const chk = document.getElementById(`chk-${n}`);
+      return chk && chk.checked;
+    }).length;
+    document.getElementById('badge-camadas').textContent = ativas;
+  }
+
+  function atualizarLegenda() {
+    const chkDist = document.getElementById('chk-distritos');
+    const chkSet  = document.getElementById('chk-setores');
+    const chkBai  = document.getElementById('chk-bairros');
+    const chkDom  = document.getElementById('chk-setores_dom');
+    const chkPop  = document.getElementById('chk-setores_pop');
+
+    const algumaAtiva = (chkDist && chkDist.checked)
+                     || (chkSet  && chkSet.checked)
+                     || (chkBai  && chkBai.checked)
+                     || (chkDom  && chkDom.checked)
+                     || (chkPop  && chkPop.checked);
+
+    document.getElementById('legenda-pop').style.display = algumaAtiva ? 'block' : 'none';
+
+    const titulo = document.getElementById('legenda-titulo');
+    if (chkDom && chkDom.checked) {
+      titulo.textContent = INDICADORES_DOM[indicadorDomAtual].label;
+    } else if (chkPop && chkPop.checked) {
+      const ind = INDICADORES_POP[indicadorPopAtual];
+      titulo.textContent = ind ? ind.label : 'População';
+    } else {
+      titulo.textContent = 'População';
+    }
+  }
+
+  /* ============ CARREGAR SAÚDE ============ */
+  async function carregarDadosSaude(sistema, ano) {
+    const el = document.getElementById('saude-conteudo');
+    const intro = document.getElementById('saude-intro');
+    const fonte = document.getElementById('fonte-sistema');
+
+    const sis = SISTEMAS[sistema] || { nome: sistema.toUpperCase(), descricao: '', cor: 'sinasc', icone: '📊' };
+
+    el.innerHTML = `<div class="estado-msg">⏳ Carregando ${sis.nome} ${ano}…</div>`;
+    intro.innerHTML = `Indicadores de saúde de Irati/PR · <strong>${sis.nome} ${ano}</strong>`;
+    if (fonte) fonte.textContent = `${sis.nome} / DATASUS — ${ano}`;
+
+    try {
+      const url = `${BASE_GERAL}/${sistema}_${ano}.json`;
+      const resp = await fetch(url);
+
+      if (!resp.ok) {
+        if (resp.status === 404) {
+          el.innerHTML = `
+            <div class="estado-msg">
+              <div style="font-size:32px;margin-bottom:8px;opacity:.6">📭</div>
+              <strong>Dados não disponíveis</strong><br>
+              <small>${sis.nome} de ${ano} ainda não foi publicado.<br>
+              <code style="color:#7dd3fc;font-size:11px">geral/${sistema}_${ano}.json</code></small>
+            </div>`;
+          return;
+        }
+        throw new Error(`HTTP ${resp.status}`);
+      }
+
+      const json = await resp.json();
+      const dados = Array.isArray(json) ? json[0] : json;
+      renderizarSaude(dados, sistema, ano);
+
+    } catch (err) {
+      console.error(`Erro ao carregar ${sistema}_${ano}:`, err);
+      el.innerHTML = `
+        <div class="estado-msg erro">
+          ⚠️ Erro ao carregar dados<br>
+          <small style="color:var(--muted)">${err.message}</small>
+        </div>`;
+    }
+  }
+
+  function renderizarSaude(d, sistema, ano) {
+    const el = document.getElementById('saude-conteudo');
+    const sis = SISTEMAS[sistema] || { nome: sistema.toUpperCase(), cor: 'sinasc', icone: '📊' };
+
+    if (sistema === 'sinasc') {
+      el.innerHTML = `
+        <div class="sistema-badge ${sis.cor}">${sis.icone} ${sis.nome} ${ano}</div>
+
+        <div class="saude-grid">
+          <div class="saude-card">
+            <div class="saude-label">Nascidos vivos</div>
+            <div class="saude-valor">${fmtNumero(d.sinasc_2024 || d.total || d.n)}</div>
+          </div>
+          <div class="saude-card">
+            <div class="saude-label">Peso médio</div>
+            <div class="saude-valor">${fmtNumero(d.peso_medio)} g</div>
+          </div>
+          <div class="saude-card">
+            <div class="saude-label">Masculino</div>
+            <div class="saude-valor">${fmtNumero(d.sexo_masc)}</div>
+          </div>
+          <div class="saude-card">
+            <div class="saude-label">Feminino</div>
+            <div class="saude-valor">${fmtNumero(d.sexo_fem)}</div>
+          </div>
+        </div>
+
+        <div class="saude-grid">
+          <div class="saude-card destaque-aviso">
+            <div class="saude-label">Cesáreas</div>
+            <div class="saude-valor">${fmtPercent(d.pct_cesarea)}</div>
+            <div class="saude-nota">${fmtNumero(d.cesareas)} casos</div>
+          </div>
+          <div class="saude-card destaque-bom">
+            <div class="saude-label">Baixo peso</div>
+            <div class="saude-valor">${fmtPercent(d.pct_baixo_peso)}</div>
+            <div class="saude-nota">${fmtNumero(d.baixo_peso)} casos</div>
+          </div>
+          <div class="saude-card destaque-aviso">
+            <div class="saude-label">Prematuros</div>
+            <div class="saude-valor">${fmtPercent(d.pct_prematuro)}</div>
+            <div class="saude-nota">${fmtNumero(d.prematuros)} casos</div>
+          </div>
+          <div class="saude-card destaque-bom">
+            <div class="saude-label">Pré-natal</div>
+            <div class="saude-valor">${fmtPercent(d.pct_prenatal)}</div>
+            <div class="saude-nota">${fmtNumero(d.prenatal_ok)} casos</div>
+          </div>
+        </div>
+
+        <div class="bloco saude">
+          <h3>👶 Perfil dos nascimentos</h3>
+          <ul>
+            <li><strong>Peso mínimo:</strong> ${fmtNumero(d.peso_min)} g</li>
+            <li><strong>Peso máximo:</strong> ${fmtNumero(d.peso_max)} g</li>
+            <li><strong>Peso adequado:</strong> ${fmtNumero(d.peso_adequado)}</li>
+            <li><strong>Macrossomia:</strong> ${fmtNumero(d.macrossomia)}</li>
+            <li><strong>Muito prematuros:</strong> ${fmtNumero(d.muito_premat)}</li>
+            <li><strong>Partos vaginais:</strong> ${fmtNumero(d.partos_vaginais)}</li>
+          </ul>
+        </div>
+
+        <div class="bloco saude">
+          <h3>👩 Perfil das mães</h3>
+          <ul>
+            <li><strong>Idade média:</strong> ${d.idade_mae_media} anos</li>
+            <li><strong>Idade mínima:</strong> ${d.idade_mae_min} anos</li>
+            <li><strong>Idade máxima:</strong> ${d.idade_mae_max} anos</li>
+          </ul>
+        </div>
+
+        <div class="bloco saude">
+          <h3>🌎 Raça/cor</h3>
+          <ul>
+            <li><strong>Branca:</strong> ${fmtNumero(d.raca_branca)}</li>
+            <li><strong>Parda:</strong> ${fmtNumero(d.raca_parda)}</li>
+            <li><strong>Preta:</strong> ${fmtNumero(d.raca_preta)}</li>
+            <li><strong>Amarela:</strong> ${fmtNumero(d.raca_amarela)}</li>
+          </ul>
+        </div>
+      `;
+    } else if (sistema === 'sim') {
+      el.innerHTML = `
+        <div class="sistema-badge ${sis.cor}">${sis.icone} ${sis.nome} ${ano}</div>
+        <div class="saude-grid">
+          <div class="saude-card destaque-alerta">
+            <div class="saude-label">Óbitos totais</div>
+            <div class="saude-valor">${fmtNumero(d.total_obitos ?? d.total ?? d.n)}</div>
+          </div>
+          <div class="saude-card"><div class="saude-label">Masculino</div><div class="saude-valor">${fmtNumero(d.sexo_masc)}</div></div>
+          <div class="saude-card"><div class="saude-label">Feminino</div><div class="saude-valor">${fmtNumero(d.sexo_fem)}</div></div>
+          <div class="saude-card"><div class="saude-label">Idade média</div><div class="saude-valor">${d.idade_media ?? '—'} anos</div></div>
+        </div>
+      `;
+    } else if (sistema === 'sia') {
+      el.innerHTML = `
+        <div class="sistema-badge ${sis.cor}">${sis.icone} ${sis.nome} ${ano}</div>
+        <div class="saude-grid">
+          <div class="saude-card"><div class="saude-label">Procedimentos</div><div class="saude-valor">${fmtNumero(d.total_procedimentos ?? d.total ?? d.n)}</div></div>
+          <div class="saude-card"><div class="saude-label">Valor total</div><div class="saude-valor">R$ ${fmtNumero(d.valor_total)}</div></div>
+        </div>
+      `;
+    } else {
+      el.innerHTML = `
+        <div class="sistema-badge ${sis.cor}">${sis.icone} ${sis.nome} ${ano}</div>
+        <div class="bloco">
+          <h3>Dados brutos</h3>
+          <pre style="font-size:11px;color:#cbd5e1;white-space:pre-wrap;word-break:break-word">${JSON.stringify(d, null, 2)}</pre>
+        </div>
+      `;
+    }
+  }
+
+  /* ============ ESTATÍSTICAS DOS SETORES ============ */
+  function atualizarStats({ camada, campo, elId, tema, label, fmt, somarTotal }) {
+    const el = document.getElementById(elId);
+    const features = camada?._meta?.features;
+    if (!features) {
+      el.innerHTML = '<div class="estado-msg compacto">⏳ Camada não carregada</div>';
+      return;
+    }
+
+    const valores = features.map(f => Number(f.properties[campo])).filter(Number.isFinite);
+    if (!valores.length) {
+      el.innerHTML = '<div class="estado-msg compacto">Sem dados</div>';
+      return;
+    }
+
+    const total = valores.reduce((a, b) => a + b, 0);
+    const mediana = [...valores].sort((a, b) => a - b)[Math.floor(valores.length / 2)];
+    const card = (nome, v) => `<div class="saude-card"><div class="saude-label">${nome}</div><div class="saude-valor">${fmt(v)}</div></div>`;
+
+    el.innerHTML = `
+      <div class="saude-grid">
+        ${card('Média', total / valores.length)}
+        ${card('Mediana', mediana)}
+        ${card('Mínimo', Math.min(...valores))}
+        ${card('Máximo', Math.max(...valores))}
+      </div>
+      <div class="bloco ${tema}">
+        <h3>📊 ${label}</h3>
+        <ul>
+          <li><strong>Total de setores:</strong> ${valores.length}</li>
+          <li><strong>Soma:</strong> ${somarTotal ? fmt(total) : '—'}</li>
+        </ul>
+      </div>`;
+  }
+
+  function atualizarStatsDom() {
+    const ind = INDICADORES_DOM[indicadorDomAtual];
+    atualizarStats({
+      camada: camadas.setores_dom, campo: indicadorDomAtual, elId: 'dom-stats', tema: 'dom',
+      label: ind.label,
+      fmt: ind.formato === 'percent' ? fmtPercent : ind.formato === 'decimal' ? fmtDecimal : fmtNumero,
+      somarTotal: ind.formato !== 'percent'
+    });
+  }
+
+  function atualizarStatsPop() {
+    const ind = INDICADORES_POP[indicadorPopAtual] || { label: indicadorPopAtual };
+    atualizarStats({
+      camada: camadas.setores_pop, campo: indicadorPopAtual, elId: 'pop-stats', tema: 'pop',
+      label: ind.label, fmt: fmtNumero, somarTotal: true
+    });
+  }
+
+  /* ============ CORES POR INDICADOR ============ */
+  function corPorValor(v, min, max, corBase) {
+    if (!Number.isFinite(v) || max === min) return corBase;
+    const t = Math.max(0, Math.min(1, (v - min) / (max - min)));
+    let r, g, b;
+    if (t < 0.5) {
+      const t2 = t * 2;
+      r = Math.round(56 + (250 - 56) * t2);
+      g = Math.round(189 + (204 - 189) * t2);
+      b = Math.round(248 + (21 - 248) * t2);
+    } else {
+      const t2 = (t - 0.5) * 2;
+      r = Math.round(250 + (239 - 250) * t2);
+      g = Math.round(204 + (68 - 204) * t2);
+      b = Math.round(21 + (68 - 21) * t2);
+    }
+    return `rgb(${r},${g},${b})`;
+  }
+
+  /* ============ CARREGAMENTO GEOJSON ============ */
+  async function carregar(nome) {
+    const cfg = config[nome];
+    try {
+      const resp = await fetch(cfg.url);
+      if (!resp.ok) throw new Error(`${resp.status} em ${cfg.url}`);
+      const geojson = await resp.json();
+
+      let layer;
+
+      if (cfg.tipo === 'ponto') {
+        const marcadores = geojson.features
+          .filter(f => {
+            const [lng, lat] = f.geometry.coordinates;
+            return lng !== 0 || lat !== 0;
+          })
+          .map(f => criarMarcador(f, cfg))
+          .filter(m => m !== null);
+        layer = L.featureGroup(marcadores);
+      } else {
+        const campoCor = { setores_dom: () => indicadorDomAtual, setores_pop: () => indicadorPopAtual }[nome];
+        const gradiente = campoCor || ['distritos', 'setores', 'bairros'].includes(nome);
+        const valorDe = f => campoCor
+          ? Number(f.properties[campoCor()])
+          : Number(f.properties.populacao ?? f.properties.V0001 ?? 0);
+        const { min, max } = faixa(geojson.features, valorDe, campoCor ? Number.isFinite : v => v > 0);
+
+        const opacidade = nome === 'areaVerde' ? 0.45 : (gradiente ? 0.55 : 0.08);
+
+        layer = L.geoJSON(geojson, {
+          style: f => ({
+            color: cfg.cor,
+            weight: cfg.peso || 2,
+            fillColor: gradiente ? corPorValor(valorDe(f), min, max, cfg.cor) : cfg.cor,
+            fillOpacity: opacidade
+          }),
+          onEachFeature: (f, l) => {
+            let nomeFeicao = pegarNome(f.properties, cfg.campo);
+            if (cfg.formatar) nomeFeicao = cfg.formatar(nomeFeicao);
+            l.bindPopup(popupHTML(nomeFeicao, cfg.label, f.properties));
+            if (window.matchMedia('(hover: hover)').matches) {
+              l.on('mouseover', () => l.setStyle({ fillOpacity: 0.85, weight: cfg.peso + 1 }));
+              l.on('mouseout',  () => l.setStyle({ fillOpacity: opacidade, weight: cfg.peso }));
+            }
+          }
+        });
+
+        if (nome === 'cidade') {
+          try { map.fitBounds(layer.getBounds(), { padding: [40, 40] }); } catch(e){}
+        }
+      }
+
+      camadas[nome] = layer;
+
+      let featuresParaBusca = geojson.features || [];
+      if (cfg.tipo === 'ponto') {
+        featuresParaBusca = featuresParaBusca.filter(f => {
+          const [lng, lat] = f.geometry.coordinates;
+          return lng !== 0 || lat !== 0;
+        });
+      }
+
+      camadas[nome]._meta = {
+        nome, label: cfg.label, tipo: cfg.tipo,
+        cor: cfg.cor, icone: cfg.icone || null,
+        features: featuresParaBusca
+      };
+
+      const countEl = document.querySelector(`[data-count="${nome}"]`);
+      if (countEl) {
+        if (cfg.tipo === 'ponto') {
+          countEl.textContent = layer.getLayers ? layer.getLayers().length : featuresParaBusca.length;
+        } else {
+          countEl.textContent = (geojson.features || []).length;
+        }
+      }
+
+      if (nome === 'setores_dom') {
+        atualizarStatsDom();
+      }
+      if (nome === 'setores_pop') {
+        atualizarStatsPop();
+      }
+
+    } catch (err) {
+      console.error(`Erro em ${nome}:`, err);
+      const countEl = document.querySelector(`[data-count="${nome}"]`);
+      if (countEl) { countEl.textContent = '⚠'; countEl.title = err.message; }
+    }
+  }
+
+  /* ============ RECOLORIR SETORES ============ */
+  function recolorirSetores(nome, campo) {
+    const camada = camadas[nome];
+    if (!camada?._meta) return;
+    const { min, max } = faixa(camada._meta.features, f => Number(f.properties[campo]));
+    camada.eachLayer(l => l.setStyle({
+      fillColor: corPorValor(Number(l.feature.properties[campo]), min, max, config[nome].cor),
+      fillOpacity: 0.55
+    }));
+  }
+
+  function recolorirSetoresDom() {
+    recolorirSetores('setores_dom', indicadorDomAtual);
+    atualizarStatsDom();
+    atualizarLegenda();
+  }
+
+  function recolorirSetoresPop() {
+    recolorirSetores('setores_pop', indicadorPopAtual);
+    atualizarStatsPop();
+    atualizarLegenda();
+  }
+
+  /* ============ TOGGLES ============ */
+  Object.keys(config).forEach(nome => {
+    const chk = document.getElementById(`chk-${nome}`);
+    if (!chk) return;
+    chk.addEventListener('change', e => {
+      if (!camadas[nome]) return;
+      e.target.checked ? camadas[nome].addTo(map) : map.removeLayer(camadas[nome]);
+      atualizarBadge();
+      if (nome === 'distritos' || nome === 'setores' || nome === 'bairros' || nome === 'setores_dom' || nome === 'setores_pop') {
+        atualizarLegenda();
+      }
+    });
+  });
+
+  /* ============ SELETOR DE INDICADOR DE DOMICÍLIOS ============ */
+  document.getElementById('sel-indicador-dom').addEventListener('change', e => {
+    indicadorDomAtual = e.target.value;
+    recolorirSetoresDom();
+  });
+
+  /* ============ SELETOR DE INDICADOR DE POPULAÇÃO ============ */
+  document.getElementById('sel-indicador-pop').addEventListener('change', e => {
+    indicadorPopAtual = e.target.value;
+    recolorirSetoresPop();
+  });
+
+  /* ============ SELETORES DE SAÚDE ============ */
+  document.getElementById('sel-sistema').addEventListener('change', e => {
+    sistemaAtual = e.target.value;
+    carregarDadosSaude(sistemaAtual, anoAtual);
+  });
+  document.getElementById('sel-ano').addEventListener('change', e => {
+    anoAtual = Number(e.target.value);
+    carregarDadosSaude(sistemaAtual, anoAtual);
+  });
+
+  /* ============ PAINEL ============ */
+  const painel = document.getElementById('painel');
+  const btnAbrirPainel = document.getElementById('btn-abrir-painel');
+
+  function fecharPainel() {
+    painel.classList.add('recolhido');
+    btnAbrirPainel.classList.add('visivel');
+  }
+  function abrirPainel() {
+    painel.classList.remove('recolhido');
+    btnAbrirPainel.classList.remove('visivel');
+  }
+
+  document.getElementById('btn-fechar-painel').addEventListener('click', fecharPainel);
+  btnAbrirPainel.addEventListener('click', abrirPainel);
+
+  /* ============ MENU LATERAL ============ */
+  const aba = document.getElementById('aba-sobre');
+  const header = document.getElementById('header');
+  const backdrop = document.getElementById('aba-backdrop');
+
+  function atualizarLayout() {
+    const fechada = aba.classList.contains('fechada');
+    document.body.classList.toggle('aba-aberta', !fechada);
+    header.classList.toggle('deslocado', !fechada && !isMobile());
+    backdrop.classList.toggle('visivel', !fechada && isMobile());
+    setTimeout(() => map.invalidateSize(), 400);
+  }
+
+  function fecharAba() { aba.classList.add('fechada'); atualizarLayout(); }
+  function abrirAba()  { aba.classList.remove('fechada'); atualizarLayout(); }
+
+  document.getElementById('btn-fechar-aba').addEventListener('click', fecharAba);
+  document.getElementById('aba-tab').addEventListener('click', abrirAba);
+  backdrop.addEventListener('click', fecharAba);
+
+  /* ============ TABS ============ */
+  document.querySelectorAll('.aba-tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tab = btn.dataset.tab;
+      document.querySelectorAll('.aba-tab-btn').forEach(b => b.classList.remove('ativa'));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('ativa'));
+      btn.classList.add('ativa');
+      document.querySelector(`.tab-pane[data-pane="${tab}"]`).classList.add('ativa');
+    });
+  });
+
+  /* ============ MODAL ============ */
+  const modal = document.getElementById('modal-info');
+  function abrirModal() { modal.classList.add('aberto'); }
+  function fecharModal() { modal.classList.remove('aberto'); }
+
+  document.getElementById('btn-ajuda').addEventListener('click', abrirModal);
+  document.getElementById('btn-fechar-modal').addEventListener('click', fecharModal);
+  modal.addEventListener('click', e => {
+    if (e.target === modal) fecharModal();
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      if (modal.classList.contains('aberto')) fecharModal();
+      else { fecharAba(); fecharPainel(); }
+    }
+  });
+
+  /* ============ BUSCA ============ */
+  const buscaWrap = document.getElementById('busca-wrap');
+  const buscaInput = document.getElementById('busca-input');
+  const buscaResultados = document.getElementById('busca-resultados');
+  const buscaLimpar = document.getElementById('busca-limpar');
+
+  let indiceBusca = [];
+
+  function construirIndice() {
+    indiceBusca = [];
+    Object.keys(camadas).forEach(nome => {
+      const meta = camadas[nome]._meta;
+      if (!meta) return;
+
+      meta.features.forEach(f => {
+        const props = f.properties || {};
+        const label = pegarNome(props, config[nome].campo);
+
+        if (meta.tipo === 'ponto') {
+          const [lng, lat] = f.geometry.coordinates;
+          indiceBusca.push({
+            nome: label, categoria: meta.label, icone: meta.icone,
+            cor: meta.cor, tipo: 'ponto', camada: nome, lat, lng
+          });
+        } else {
+          const bounds = camadas[nome].getLayers().find(l => l.feature === f)?.getBounds();
+          if (bounds) {
+            const centro = bounds.getCenter();
+            indiceBusca.push({
+              nome: label, categoria: meta.label, icone: '📐',
+              cor: meta.cor, tipo: 'area', camada: nome,
+              lat: centro.lat, lng: centro.lng, bounds: bounds
+            });
+          }
+        }
+      });
+    });
+    console.log(`🔎 Índice de busca: ${indiceBusca.length} itens`);
+  }
+
+  function normalizar(s) {
+    return (s || '').toString().toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+
+  function buscar(termo) {
+    const t = normalizar(termo.trim());
+    if (t.length < 2) return [];
+
+    return indiceBusca
+      .map(item => {
+        const nome = normalizar(item.nome);
+        const cat = normalizar(item.categoria);
+        let score = 0;
+        if (nome === t) score = 100;
+        else if (nome.startsWith(t)) score = 80;
+        else if (nome.includes(t)) score = 60;
+        else if (cat.includes(t)) score = 30;
+        return { ...item, score };
+      })
+      .filter(i => i.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 12);
+  }
+
+  function renderResultados(lista, termo) {
+    if (termo.trim().length < 2) {
+      buscaResultados.classList.remove('aberto');
+      buscaResultados.innerHTML = '';
+      return;
+    }
+
+    if (lista.length === 0) {
+      buscaResultados.innerHTML = `
+        <div class="busca-vazio">
+          <span class="emoji">🔍</span>
+          Nenhum resultado para "<strong>${escapeHtml(termo)}</strong>"
+        </div>`;
+      buscaResultados.classList.add('aberto');
+      return;
+    }
+
+    buscaResultados.innerHTML = lista.map((item, i) => `
+      <div class="busca-item" data-idx="${i}">
+        <div class="icone" style="background:${item.cor}20;color:${item.cor}">
+          ${item.icone || '📍'}
+        </div>
+        <div class="info">
+          <div class="nome">${item.nome}</div>
+          <div class="categoria">${item.categoria}</div>
+        </div>
+        <span class="tipo-tag" style="background:${item.cor}20;color:${item.cor}">
+          ${item.tipo === 'ponto' ? 'Ponto' : 'Área'}
+        </span>
+      </div>
+    `).join('');
+
+    buscaResultados.classList.add('aberto');
+
+    buscaResultados.querySelectorAll('.busca-item').forEach(el => {
+      el.addEventListener('click', () => {
+        const idx = Number(el.dataset.idx);
+        irParaResultado(lista[idx]);
+      });
+    });
+  }
+
+  function irParaResultado(item) {
+    const chk = document.getElementById(`chk-${item.camada}`);
+    if (chk && !chk.checked) {
+      chk.checked = true;
+      chk.dispatchEvent(new Event('change'));
+    }
+
+    if (item.bounds) {
+      map.fitBounds(item.bounds, { padding: [60, 60], maxZoom: 16 });
+    } else {
+      map.flyTo([item.lat, item.lng], 16, { duration: 1 });
+    }
+
+    setTimeout(() => {
+      const layer = camadas[item.camada];
+      if (!layer) return;
+      if (item.tipo === 'ponto') {
+        layer.eachLayer(l => {
+          const [lng, lat] = l.getLatLng ? [l.getLatLng().lng, l.getLatLng().lat] : [];
+          if (Math.abs(lat - item.lat) < 1e-6 && Math.abs(lng - item.lng) < 1e-6) l.openPopup();
+        });
+      } else {
+        layer.eachLayer(l => {
+          if (l.feature && pegarNome(l.feature.properties, config[item.camada].campo) === item.nome) l.openPopup();
+        });
+      }
+    }, 800);
+
+    buscaInput.value = '';
+    buscaLimpar.classList.remove('visivel');
+    buscaResultados.classList.remove('aberto');
+    buscaResultados.innerHTML = '';
+    buscaInput.blur();
+  }
+
+  let buscaTimeout;
+  buscaInput.addEventListener('input', e => {
+    const termo = e.target.value;
+    buscaLimpar.classList.toggle('visivel', termo.length > 0);
+    clearTimeout(buscaTimeout);
+    buscaTimeout = setTimeout(() => {
+      renderResultados(buscar(termo), termo);
+    }, 120);
+  });
+
+  buscaInput.addEventListener('focus', () => {
+    if (buscaInput.value.length >= 2) {
+      renderResultados(buscar(buscaInput.value), buscaInput.value);
+    }
+  });
+
+  buscaLimpar.addEventListener('click', () => {
+    buscaInput.value = '';
+    buscaLimpar.classList.remove('visivel');
+    buscaResultados.classList.remove('aberto');
+    buscaResultados.innerHTML = '';
+    buscaInput.focus();
+  });
+
+  document.addEventListener('click', e => {
+    if (!buscaWrap.contains(e.target)) {
+      buscaResultados.classList.remove('aberto');
+    }
+  });
+
+  /* ============ FULLSCREEN ============ */
+  document.getElementById('btn-fullscreen').addEventListener('click', () => {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+    else document.exitFullscreen?.();
+  });
+
+  /* ============ ZOOM INFO ============ */
+  map.on('zoomend', () => {
+    document.getElementById('zoom-info').textContent = 'z' + map.getZoom();
+  });
+
+  /* ============ INIT ============ */
+  Promise.all([
+    ...Object.keys(config).map(carregar),
+    carregarDadosSaude(sistemaAtual, anoAtual)
+  ]).then(() => {
+    Object.keys(config).forEach(nome => {
+      const chk = document.getElementById(`chk-${nome}`);
+      if (chk && chk.checked && camadas[nome]) {
+        camadas[nome].addTo(map);
+      }
+    });
+    atualizarBadge();
+    atualizarLegenda();
+    construirIndice();
+  });
+
+  /* ============ MOBILE ============ */
+  if (isMobile()) {
+    aba.classList.add('fechada');
+  }
+
+  atualizarLayout();
+
+  /* ============ RESIZE ============ */
+  window.addEventListener('resize', () => {
+    if (isMobile()) {
+      header.classList.remove('deslocado');
+    } else {
+      header.classList.toggle('deslocado', !aba.classList.contains('fechada'));
+    }
+    map.invalidateSize();
+  });
+
+  /* ============ AJUDE A MAPEAR ============ */
+(function() {
+  const STORAGE_KEY = 'irati_pontos_colaborativos';
+
+  // Cole aqui a URL do Apps Script publicado como "App da Web" (termina em /exec).
+  // Enquanto estiver vazio, os pontos ficam só no navegador (localStorage).
+  const SHEETS_URL = '';
+
+  /** Envia o ponto para a planilha do Google. Retorna true se o envio foi disparado. */
+  async function enviarParaPlanilha(ponto) {
+    if (!SHEETS_URL) return false;
+    try {
+      await fetch(SHEETS_URL, {
+        method: 'POST',
+        mode: 'no-cors', // o Apps Script não envia CORS; a resposta fica opaca
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(ponto)
+      });
+      return true;
+    } catch (err) {
+      console.error('Falha ao enviar para a planilha:', err);
+      return false;
+    }
+  }
+  let tipoSelecionado = null;
+  let latlngSelecionado = null;
+  let marcadorTemporario = null;
+
+  const modal       = document.getElementById('modal-mapear');
+  const btnMapear   = document.getElementById('btn-mapear');
+  const btnFechar   = document.getElementById('btn-fechar-mapear');
+  const btnCancelar = document.getElementById('btn-cancelar-mapear');
+  const form        = document.getElementById('form-mapear');
+  const coordsEl    = document.getElementById('mapear-coords');
+  const btnSalvar   = document.getElementById('btn-salvar-mapear');
+  const listaEl     = document.getElementById('mapear-lista');
+  const listaCount  = document.getElementById('mapear-lista-count');
+  const badge       = document.getElementById('badge-mapear');
+  const banner      = document.getElementById('mapear-banner');
+
+  /** Esconde o modal (que cobre o mapa) e mostra o aviso para marcar o ponto. */
+  function pedirLocalNoMapa() {
+    modal.classList.remove('aberto');
+    banner.classList.add('visivel');
+    map.getContainer().style.cursor = 'crosshair';
+  }
+  document.getElementById('btn-reposicionar').addEventListener('click', pedirLocalNoMapa);
+  document.getElementById('btn-banner-cancelar').addEventListener('click', () => fecharModal());
+
+  const TIPOS = {
+    farmacia:    { emoji: '💊', nome: 'Farmácia' },
+    comercio:    { emoji: '🏪', nome: 'Comércio' },
+    servico:     { emoji: '🔧', nome: 'Serviço' },
+    saude:       { emoji: '🩺', nome: 'Saúde' },
+    referencia:  { emoji: '📌', nome: 'Referência' },
+    outro:       { emoji: '➕', nome: 'Outro' }
+  };
+
+  /* ---- Abrir modal ---- */
+  btnMapear.addEventListener('click', () => {
+    modal.classList.add('aberto');
+    resetForm();
+    renderLista();
+  });
+
+  function fecharModal() {
+    modal.classList.remove('aberto');
+    resetForm();
+    if (marcadorTemporario) {
+      map.removeLayer(marcadorTemporario);
+      marcadorTemporario = null;
+    }
+  }
+  btnFechar.addEventListener('click', fecharModal);
+  btnCancelar.addEventListener('click', fecharModal);
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) fecharModal();
+  });
+
+  /* ---- Escolher tipo ---- */
+  document.querySelectorAll('.mapear-opcao').forEach(btn => {
+    btn.addEventListener('click', () => {
+      tipoSelecionado = btn.dataset.tipo;
+      const t = TIPOS[tipoSelecionado];
+      document.getElementById('mapear-tipo-emoji').textContent = t.emoji;
+      document.getElementById('mapear-tipo-nome').textContent = t.nome;
+      form.style.display = 'flex';
+
+      // Esconde opções, mostra form
+      document.querySelector('.mapear-opcoes').style.display = 'none';
+
+      // Prepara o mapa para capturar clique
+      map.getContainer().style.cursor = 'crosshair';
+      pedirLocalNoMapa(); // libera o mapa (o modal cobria a tela) mantendo o tipo escolhido
+      setTimeout(() => map.invalidateSize(), 300);
+    });
+  });
+
+  /* ---- Clique no mapa define localização ---- */
+  function onMapClick(e) {
+    if (!tipoSelecionado || !form.style.display.includes('flex')) return;
+    latlngSelecionado = e.latlng;
+    map.closePopup();
+
+    if (marcadorTemporario) map.removeLayer(marcadorTemporario);
+    marcadorTemporario = L.marker(e.latlng, {
+      icon: L.divIcon({
+        className: 'mapear-temp',
+        html: `<div style="width:26px;height:26px;border-radius:50%;
+          background:${getCorTipo(tipoSelecionado)};
+          border:3px solid #fff;box-shadow:0 0 0 3px ${getCorTipo(tipoSelecionado)}66,0 4px 12px rgba(0,0,0,.5);
+          display:flex;align-items:center;justify-content:center;font-size:14px">
+          ${TIPOS[tipoSelecionado].emoji}</div>`,
+        iconSize: [26, 26],
+        iconAnchor: [13, 13]
+      })
+    }).addTo(map);
+
+    coordsEl.textContent = `${e.latlng.lat.toFixed(6)}, ${e.latlng.lng.toFixed(6)}`;
+    btnSalvar.disabled = false;
+
+    // Reabre o formulário com a localização já marcada
+    banner.classList.remove('visivel');
+    modal.classList.add('aberto');
+  }
+
+  function getCorTipo(t) {
+    return {
+      farmacia: '#10b981', comercio: '#f59e0b', servico: '#3b82f6',
+      saude: '#ef4444', referencia: '#8b5cf6', outro: '#64748b'
+    }[t] || '#64748b';
+  }
+
+  map.on('click', onMapClick);
+
+  /* ---- Salvar ponto ---- */
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!latlngSelecionado || !tipoSelecionado) return;
+
+    const nome = document.getElementById('mapear-nome').value.trim();
+    const endereco = document.getElementById('mapear-endereco').value.trim();
+    const obs = document.getElementById('mapear-obs').value.trim();
+
+    if (!nome) return;
+
+    const ponto = {
+      id: Date.now(),
+      tipo: tipoSelecionado,
+      nome, endereco, obs,
+      lat: latlngSelecionado.lat,
+      lng: latlngSelecionado.lng,
+      data: new Date().toISOString()
+    };
+
+    btnSalvar.disabled = true;
+    ponto.enviado = await enviarParaPlanilha(ponto);
+
+    const pontos = getPontos();
+    pontos.push(ponto);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(pontos));
+
+    if (marcadorTemporario) {
+      map.removeLayer(marcadorTemporario);
+      marcadorTemporario = null;
+    }
+
+    alert(ponto.enviado
+      ? '✅ Ponto enviado! Obrigado por ajudar a mapear Irati.'
+      : '✅ Ponto salvo no seu navegador! Obrigado por ajudar a mapear Irati.');
+    fecharModal();
+    atualizarBadge();
+  });
+
+  /* ---- Lista de pontos salvos ---- */
+  function getPontos() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
+    catch { return []; }
+  }
+
+  function renderLista() {
+    const pontos = getPontos();
+    listaCount.textContent = pontos.length;
+
+    if (pontos.length === 0) {
+      listaEl.innerHTML = `<div class="mapear-lista-vazio">
+        Nenhum ponto enviado ainda.<br>
+        <small>Escolha um tipo acima para começar.</small>
+      </div>`;
+      return;
+    }
+
+    listaEl.innerHTML = pontos.reverse().map(p => {
+      const t = TIPOS[p.tipo] || { emoji: '📍', nome: 'Ponto' };
+      return `
+        <div class="mapear-lista-item">
+          <span class="emoji">${t.emoji}</span>
+          <div class="info">
+            <strong>${escapeHtml(p.nome)}</strong>
+            <small>${t.nome}${p.endereco ? ' · ' + escapeHtml(p.endereco) : ''}</small>
+          </div>
+          <span class="status">${p.enviado ? 'Enviado' : 'Pendente'}</span>
+          <button class="remover" data-id="${p.id}" title="Remover">✕</button>
+        </div>
+      `;
+    }).join('');
+
+    listaEl.querySelectorAll('.remover').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const id = Number(e.target.dataset.id);
+        const restantes = getPontos().filter(p => p.id !== id);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(restantes));
+        renderLista();
+        atualizarBadge();
+      });
+    });
+  }
+
+  function resetForm() {
+    tipoSelecionado = null;
+    latlngSelecionado = null;
+    form.reset();
+    form.style.display = 'none';
+    document.querySelector('.mapear-opcoes').style.display = 'grid';
+    coordsEl.textContent = 'Clique no mapa para marcar';
+    btnSalvar.disabled = true;
+    map.getContainer().style.cursor = '';
+    banner.classList.remove('visivel');
+  }
+
+  function atualizarBadge() {
+    badge.textContent = getPontos().length;
+  }
+
+  atualizarBadge();
+})();
+</script>
+</body>
+</html>

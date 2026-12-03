@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard SIA-PA por CNES · Irati/PR</title>
+<style>
+  :root {
+    --bg: #0b1220; --card: #131c2e; --border: #24324d;
+    --text: #e2e8f0; --muted: #94a3b8; --accent: #ef4444; --accent2: #38bdf8;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); padding: 20px; }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; justify-content: space-between; margin-bottom: 20px; }
+  h1 { font-size: 20px; }
+  h1 small { display: block; font-size: 12px; font-weight: 500; color: var(--muted); margin-top: 4px; }
+  .busca { display: flex; gap: 8px; flex-wrap: wrap; }
+  #conteudo { transition: opacity .2s; }
+  select, input, button {
+    background: var(--card); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 13px;
+  }
+  input { width: 120px; }
+  button { cursor: pointer; font-weight: 700; background: var(--accent); border-color: var(--accent); }
+  .aviso { background: rgba(245,158,11,.12); border: 1px solid rgba(245,158,11,.35); color: #fcd34d; padding: 10px 14px; border-radius: 10px; font-size: 13px; margin-bottom: 16px; }
+  .unidade { margin-bottom: 16px; }
+  .unidade h2 { font-size: 18px; }
+  .unidade p { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .kpi, .painel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .kpi span { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+  .kpi strong { display: block; font-size: 24px; margin-top: 4px; }
+  .painel { margin-bottom: 16px; overflow-x: auto; }
+  .painel h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin-bottom: 12px; }
+  .barras { display: flex; align-items: flex-end; gap: 8px; height: 180px; padding-top: 8px; }
+  .barra { flex: 1; min-width: 28px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; font-size: 10px; color: var(--muted); }
+  .barra i { display: block; width: 100%; background: linear-gradient(var(--accent2), #2563eb); border-radius: 6px 6px 0 0; min-height: 2px; }
+  .barra.atual i { background: linear-gradient(#f87171, var(--accent)); }
+  .barra b { color: var(--text); font-size: 10.5px; margin-bottom: 3px; font-weight: 600; }
+  .barra em { font-style: normal; margin-top: 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  td.proc { min-width: 220px; }
+  .fio { height: 5px; margin-top: 5px; border-radius: 3px; background: var(--accent2); opacity: .7; }
+  .vazio { text-align: center; color: var(--muted); padding: 40px 10px; }
+  footer { font-size: 11px; color: var(--muted); text-align: center; margin-top: 24px; }
+  @media (max-width: 600px) { body { padding: 14px; } .kpi strong { font-size: 20px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>📊 Dashboard SIA-PA <small>Produção ambulatorial por estabelecimento (CNES) · Irati/PR</small></h1>
+    <form class="busca" id="form-busca">
+      <select id="sel-unidade" aria-label="Unidade"></select>
+      <select id="sel-comp" aria-label="Competência"></select>
+      <input id="inp-cnes" placeholder="CNES" inputmode="numeric" aria-label="CNES">
+      <button type="submit">Ver</button>
+    </form>
+  </header>
+
+  <main id="conteudo"><div class="vazio">⏳ Carregando dados…</div></main>
+  <footer>Fonte: SIA-SUS / DATASUS · arquivo FINAL_SIA-PA_PR_Irati_2025_CONSOLIDADO.parquet</footer>
+</div>
+
+<script type="module">
+import * as duckdb from 'https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.28.0/+esm';
+
+/* ============ CONFIGURAÇÃO ============ */
+const REPO = 'ysilva13998-create/meu-mapa';
+const ARQUIVO = 'FINAL_SIA-PA_PR_Irati_2025_CONSOLIDADO.parquet';
+// Pasta no repositório onde o parquet está (ajuste se for outra)
+const PASTA = 'geral';
+const URLS = [
+  `https://cdn.jsdelivr.net/gh/${REPO}@main/${PASTA}/${ARQUIVO}`,
+  `https://raw.githubusercontent.com/${REPO}/main/${PASTA}/${ARQUIVO}`
+];
+
+// Nomes possíveis de cada coluna (o primeiro que existir no parquet é usado, sem diferenciar maiúsculas)
+const CANDIDATAS = {
+  cnes:     ['pa_coduni', 'cnes', 'co_cnes', 'coduni'],
+  cmp:      ['pa_cmp', 'competencia', 'cmp'],
+  proc:     ['pa_proc_id', 'proc_id', 'co_procedimento', 'procedimento', 'proc'],
+  qtd:      ['pa_qtdapr', 'qtd_aprovada', 'quantidade', 'qtd', 'pa_qtdpro'],
+  val:      ['pa_valapr', 'valor_aprovado', 'valor', 'val', 'pa_valpro'],
+  nome:     ['nome_unidade', 'no_fantasia', 'nome_fantasia', 'estabelecimento', 'nome'],   // opcional
+  procNome: ['pa_proc_nome', 'nome_procedimento', 'no_procedimento', 'procedimento_nome', 'proc_nome'] // opcional
+};
+
+/* ============ UTILITÁRIOS ============ */
+const $ = id => document.getElementById(id);
+const nf = new Intl.NumberFormat('pt-BR');
+const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const num = v => (Number.isFinite(Number(v)) ? Number(v) : 0);
+const soDigitos = v => String(v ?? '').replace(/\D/g, '');
+const normCnes = v => soDigitos(v).padStart(7, '0');
+const fmtCmp = c => { const t = soDigitos(c); return t.length >= 6 ? `${t.slice(4, 6)}/${t.slice(0, 4)}` : '—'; };
+const erro = msg => { $('conteudo').innerHTML = `<div class="vazio">${msg}</div>`; };
+
+/* ============ BANCO (DuckDB-WASM) ============ */
+let conn;
+
+async function iniciarBanco() {
+  const bundle = await duckdb.selectBundle(duckdb.getJsDelivrBundles());
+  const workerUrl = URL.createObjectURL(new Blob([`importScripts("${bundle.mainWorker}");`], { type: 'text/javascript' }));
+  const db = new duckdb.AsyncDuckDB(new duckdb.ConsoleLogger(duckdb.LogLevel.WARNING), new Worker(workerUrl));
+  await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
+  URL.revokeObjectURL(workerUrl);
+
+  let buffer = null;
+  for (const url of URLS) {
+    try {
+      const r = await fetch(url);
+      if (r.ok) { buffer = new Uint8Array(await r.arrayBuffer()); break; }
+    } catch (e) { /* tenta a próxima URL */ }
+  }
+  if (!buffer) throw new Error(`Não encontrei <code>${esc(PASTA)}/${esc(ARQUIVO)}</code> no repositório ${esc(REPO)}.`);
+
+  await db.registerFileBuffer('sia.parquet', buffer);
+  conn = await db.connect();
+
+  // Descobre as colunas reais e cria uma visão com nomes padronizados
+  const campos = (await conn.query(`SELECT * FROM 'sia.parquet' LIMIT 0`)).schema.fields.map(f => f.name);
+  const achar = lista => campos.find(c => lista.includes(c.toLowerCase()));
+  const col = Object.fromEntries(Object.entries(CANDIDATAS).map(([k, l]) => [k, achar(l)]));
+  const faltando = ['cnes', 'cmp', 'proc', 'qtd', 'val'].filter(k => !col[k]);
+  if (faltando.length) {
+    throw new Error(`Colunas não reconhecidas: <b>${faltando.join(', ')}</b>.<br>Colunas do arquivo: <code>${campos.map(esc).join(', ')}</code><br>Ajuste <code>CANDIDATAS</code> no topo do script.`);
+  }
+  const q = k => `"${col[k].replace(/"/g, '""')}"`;
+  await conn.query(`
+    CREATE VIEW sia AS SELECT
+      LPAD(CAST(${q('cnes')} AS VARCHAR), 7, '0') AS cnes,
+      LEFT(REGEXP_REPLACE(CAST(${q('cmp')} AS VARCHAR), '[^0-9]', '', 'g'), 6) AS cmp,
+      CAST(${q('proc')} AS VARCHAR) AS proc,
+      TRY_CAST(${q('qtd')} AS DOUBLE) AS qtd,
+      TRY_CAST(${q('val')} AS DOUBLE) AS val,
+      ${col.nome ? `CAST(${q('nome')} AS VARCHAR)` : 'NULL'} AS nome,
+      ${col.procNome ? `CAST(${q('procNome')} AS VARCHAR)` : 'NULL'} AS procnome
+    FROM 'sia.parquet'`);
+}
+
+async function consultar(sql) {
+  const tabela = await conn.query(sql);
+  return tabela.toArray().map(l => Object.fromEntries(
+    Object.entries(l.toJSON()).map(([k, v]) => [k, typeof v === 'bigint' ? Number(v) : v])));
+}
+
+/* ============ RENDERIZAÇÃO ============ */
+const estado = { cnes: '', cmp: '' };
+
+async function renderizar() {
+  const cnes = normCnes(estado.cnes);
+  const filtroCnes = `cnes = '${cnes}'`;
+  const filtro = estado.cmp ? `${filtroCnes} AND cmp = '${soDigitos(estado.cmp)}'` : filtroCnes;
+
+  const [resumo] = await consultar(`SELECT MAX(nome) AS nome, SUM(qtd) AS qtd, SUM(val) AS val, COUNT(DISTINCT proc) AS dist, COUNT(*) AS n FROM sia WHERE ${filtro}`);
+  if (!resumo || !resumo.n) return erro(`Sem dados do SIA para o CNES <b>${esc(cnes)}</b>${estado.cmp ? ` em ${fmtCmp(estado.cmp)}` : ''}.`);
+
+  const serie = await consultar(`SELECT cmp, SUM(qtd) AS total FROM sia WHERE ${filtroCnes} GROUP BY cmp ORDER BY cmp`);
+  const top = await consultar(`SELECT proc, MAX(procnome) AS nome, SUM(qtd) AS qtd, SUM(val) AS val FROM sia WHERE ${filtro} GROUP BY proc ORDER BY qtd DESC LIMIT 15`);
+
+  const maxSerie = Math.max(1, ...serie.map(x => num(x.total)));
+  const barras = serie.map(x => `
+    <div class="barra${x.cmp === soDigitos(estado.cmp) ? ' atual' : ''}" title="${fmtCmp(x.cmp)}: ${nf.format(num(x.total))}">
+      <b>${nf.format(num(x.total))}</b><i style="height:${(num(x.total) / maxSerie) * 100}%"></i><em>${fmtCmp(x.cmp).slice(0, 2)}</em>
+    </div>`).join('');
+
+  const maxTop = Math.max(1, ...top.map(x => num(x.qtd)));
+  const linhas = top.map(x => `
+    <tr>
+      <td class="proc">${esc(x.nome || x.proc)}<div class="fio" style="width:${(num(x.qtd) / maxTop) * 100}%"></div></td>
+      <td>${esc(x.proc)}</td><td class="num">${nf.format(num(x.qtd))}</td><td class="num">${moeda.format(num(x.val))}</td>
+    </tr>`).join('');
+
+  $('conteudo').innerHTML = `
+    <section class="unidade">
+      <h2>${esc(resumo.nome || `Estabelecimento ${cnes}`)}</h2>
+      <p>CNES ${esc(cnes)} · ${estado.cmp ? `competência ${fmtCmp(estado.cmp)}` : 'todas as competências'}</p>
+    </section>
+    <section class="kpis">
+      <div class="kpi"><span>Procedimentos (qtd. aprovada)</span><strong>${nf.format(num(resumo.qtd))}</strong></div>
+      <div class="kpi"><span>Valor aprovado</span><strong>${moeda.format(num(resumo.val))}</strong></div>
+      <div class="kpi"><span>Procedimentos distintos</span><strong>${nf.format(num(resumo.dist))}</strong></div>
+    </section>
+    <section class="painel"><h3>Evolução mensal (mês)</h3><div class="barras">${barras}</div></section>
+    <section class="painel"><h3>Principais procedimentos</h3>
+      <table><thead><tr><th>Procedimento</th><th>Código</th><th class="num">Qtd.</th><th class="num">Valor</th></tr></thead>
+      <tbody>${linhas}</tbody></table></section>`;
+}
+
+function atualizar() {
+  const url = new URL(location.href);
+  url.searchParams.set('cnes', normCnes(estado.cnes));
+  estado.cmp ? url.searchParams.set('cmp', estado.cmp) : url.searchParams.delete('cmp');
+  history.replaceState(null, '', url);
+  $('sel-unidade').value = normCnes(estado.cnes);
+  $('inp-cnes').value = normCnes(estado.cnes);
+  $('conteudo').style.opacity = .6;
+  renderizar().catch(e => erro(esc(e.message))).finally(() => { $('conteudo').style.opacity = 1; });
+}
+
+/* ============ INÍCIO ============ */
+(async function iniciar() {
+  try {
+    erro('⏳ Carregando biblioteca e dados…');
+    await iniciarBanco();
+
+    const unidades = await consultar(`SELECT cnes, MAX(nome) AS nome, SUM(qtd) AS qtd FROM sia GROUP BY cnes ORDER BY qtd DESC`);
+    const comps = await consultar(`SELECT DISTINCT cmp FROM sia ORDER BY cmp`);
+
+    $('sel-unidade').innerHTML = '<option value="">Unidade…</option>' +
+      unidades.map(u => `<option value="${esc(u.cnes)}">${esc(u.nome || 'Estabelecimento')} (${esc(u.cnes)})</option>`).join('');
+    $('sel-comp').innerHTML = '<option value="">Todas as competências</option>' +
+      comps.map(c => `<option value="${esc(c.cmp)}">${fmtCmp(c.cmp)}</option>`).join('');
+
+    $('sel-unidade').addEventListener('change', e => { if (e.target.value) { estado.cnes = e.target.value; atualizar(); } });
+    $('sel-comp').addEventListener('change', e => { estado.cmp = e.target.value; atualizar(); });
+    $('form-busca').addEventListener('submit', e => {
+      e.preventDefault();
+      if ($('inp-cnes').value.trim()) { estado.cnes = $('inp-cnes').value; atualizar(); }
+    });
+
+    const params = new URLSearchParams(location.search);
+    estado.cnes = params.get('cnes') || unidades[0]?.cnes || '';
+    estado.cmp = soDigitos(params.get('cmp'));
+    $('sel-comp').value = estado.cmp;
+    estado.cnes ? atualizar() : erro('Nenhum dado disponível.');
+  } catch (e) {
+    erro(`⚠️ ${e.message}`);
+  }
+})();
+</script>
+</body>
+</html>
